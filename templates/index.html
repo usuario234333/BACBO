@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAC BO PATTERN LAB PRO — Laboratório Matemático &amp; Sinais</title>
+  <style>
+    :root {
+      --bg-base: #060a13;
+      --bg-card: #0d1424;
+      --bg-subcard: #131d33;
+      --bg-input: #080d18;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.34);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --c-player: #3b82f6;
+      --c-banker: #ef4444;
+      --c-tie: #eab308;
+      --c-confirmed: #22c55e;
+      --c-inconclusive: #94a3b8;
+      --c-break: #f97316;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .font-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .app-shell { max-width: 1520px; margin: 0 auto; padding: 12px 14px 48px; }
+    @media (min-width: 768px) { .app-shell { padding: 18px 22px 56px; } }
+
+    body.tab-bet-active .app-shell { max-width: 1480px; padding: 10px 12px 24px; }
+    body.tab-bet-active .quick-entry-bar { display: none; }
+    body.tab-bet-active .platform-frame-wrap {
+      height: clamp(520px, 76dvh, 880px);
+      min-height: 520px;
+    }
+
+    .card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 16px; }
+    .subcard { background: var(--bg-subcard); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 12px; }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 14px 18px; margin-bottom: 12px;
+    }
+
+    .brand-title {
+      font-size: 18px; font-weight: 800; letter-spacing: 0.04em; color: #ffffff;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 999px;
+      background: var(--c-confirmed); box-shadow: 0 0 12px rgba(34, 197, 94, 0.85); flex-shrink: 0;
+    }
+
+    .brand-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    button, input, select, textarea { font-family: inherit; }
+    button {
+      cursor: pointer; border: 1px solid transparent; border-radius: 10px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease, box-shadow 0.2s ease, opacity 0.15s ease;
+    }
+    button:active:not(:disabled) { transform: scale(0.985); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-ghost { background: var(--bg-subcard); color: var(--text-main); border-color: var(--border-subtle); padding: 8px 12px; font-size: 12px; font-weight: 600; }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--border-strong); background: #1a2744; }
+    .btn-primary { background: var(--c-confirmed); color: #041008; padding: 9px 14px; font-size: 12px; font-weight: 800; }
+    .btn-primary:hover:not(:disabled) { background: #34d369; }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); padding: 8px 12px; font-size: 12px; font-weight: 700; }
+    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.26); }
+
+    .input-control, .select-control, .textarea-control {
+      width: 100%; background: var(--bg-input); color: var(--text-main);
+      border: 1px solid var(--border-subtle); border-radius: 10px; padding: 9px 11px; font-size: 13px;
+    }
+    .input-control:focus, .select-control:focus, .textarea-control:focus { outline: none; border-color: var(--c-player); }
+
+    .quick-entry-bar {
+      display: grid; grid-template-columns: 1fr; gap: 12px;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 14px 18px; margin-bottom: 12px;
+    }
+    @media (min-width: 900px) { .quick-entry-bar { grid-template-columns: 220px 1fr auto; align-items: center; } }
+
+    .entry-editable-row {
+      grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding-top: 10px; border-top: 1px solid var(--border-subtle);
+    }
+
+    .outcome-btn-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .btn-outcome { padding: 13px 10px; font-size: 14px; font-weight: 900; letter-spacing: 0.04em; color: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    .btn-outcome span.sub { font-size: 10px; font-weight: 600; opacity: 0.92; }
+    .btn-player { background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); border-color: rgba(147, 197, 253, 0.35); }
+    .btn-player:hover:not(:disabled) { background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%); }
+    .btn-banker { background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%); border-color: rgba(252, 165, 165, 0.35); }
+    .btn-banker:hover:not(:disabled) { background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%); }
+    .btn-tie { background: linear-gradient(180deg, #ca8a04 0%, #a16207 100%); color: #0b0e14; border-color: rgba(253, 224, 71, 0.45); }
+    .btn-tie:hover:not(:disabled) { background: linear-gradient(180deg, #eab308 0%, #ca8a04 100%); }
+
+    .tabs-nav {
+      display: flex; gap: 6px; overflow-x: auto; padding: 6px;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px; margin-bottom: 14px; scrollbar-width: thin;
+    }
+    .tab-btn { flex-shrink: 0; padding: 8px 13px; border-radius: 9px; font-size: 12px; font-weight: 700; color: var(--text-muted); background: transparent; border: 1px solid transparent; white-space: nowrap; }
+    .tab-btn:hover { color: var(--text-main); background: var(--bg-subcard); }
+    .tab-btn.active { color: #ffffff; background: #1b2a4a; border-color: rgba(59, 130, 246, 0.45); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .grid-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 640px) { .grid-kpis { grid-template-columns: repeat(4, 1fr); } }
+    @media (min-width: 1024px) { .grid-2 { grid-template-columns: repeat(2, 1fr); } .grid-3 { grid-template-columns: repeat(3, 1fr); } .grid-kpis { grid-template-columns: repeat(6, 1fr); } }
+
+    .dash-hero-split { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: stretch; }
+    @media (min-width: 1120px) { .dash-hero-split { grid-template-columns: minmax(0, 1fr) 390px; } }
+
+    .last5-side-card {
+      background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 14px;
+      padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .last5-row {
+      display: grid; grid-template-columns: 68px 1fr; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: #080d18; border: 1px solid var(--border-subtle);
+    }
+    .last5-amounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 11px; font-weight: 800; }
+    .last5-amt-box { padding: 4px 6px; border-radius: 7px; background: rgba(19, 29, 51, 0.7); text-align: right; }
+    .last5-avg-card {
+      margin-top: 4px; padding: 10px; border-radius: 10px; background: #080d18;
+      border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 6px;
+    }
+
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .section-title { font-size: 15px; font-weight: 800; color: #ffffff; margin-bottom: 4px; }
+    .section-desc { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+    .kpi-label { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+    .kpi-value { font-size: 20px; font-weight: 900; margin-top: 4px; color: #ffffff; }
+    .kpi-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid transparent; }
+    .badge-p { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border-color: rgba(59, 130, 246, 0.45); }
+    .badge-b { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .badge-t { background: rgba(234, 179, 8, 0.22); color: #fde047; border-color: rgba(234, 179, 8, 0.55); }
+    .badge-ok { background: rgba(34, 197, 94, 0.15); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .badge-gray { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.3); }
+    .badge-warn { background: rgba(249, 115, 22, 0.16); color: #fdba74; border-color: rgba(249, 115, 22, 0.38); }
+
+    .bet-platform-stack { gap: 10px; }
+    .bet-platform-card { padding: 12px; border-radius: 14px; }
+    .platform-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: #080d18; border: 1px solid var(--border-subtle); margin-bottom: 10px;
+    }
+    .platform-toolbar .url-group { display: flex; align-items: center; gap: 8px; flex: 1 1 280px; }
+    .platform-frame-wrap {
+      width: 100%; height: clamp(460px, 68dvh, 780px); min-height: 460px; border-radius: 12px; overflow: hidden;
+      background: #05080f; border: 1px solid var(--border-strong); position: relative;
+    }
+    .platform-frame { width: 100%; height: 100%; border: 0; display: block; background: #05080f; }
+
+    .blocks-strip { display: flex; flex-wrap: wrap; gap: 7px; }
+    .round-tile { min-width: 58px; padding: 7px 8px; border-radius: 10px; text-align: center; border: 1px solid transparent; user-select: none; }
+    .round-tile.p { background: rgba(59, 130, 246, 0.16); border-color: rgba(59, 130, 246, 0.45); color: #dbeafe; }
+    .round-tile.b { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fee2e2; }
+    .round-tile.t { background: rgba(234, 179, 8, 0.18); border-color: rgba(234, 179, 8, 0.55); color: #fef9c3; }
+    .round-tile .rt-top { font-size: 10px; opacity: 0.8; }
+    .round-tile .rt-main { font-size: 13px; font-weight: 900; margin-top: 1px; }
+    .round-tile .rt-time { font-size: 9px; opacity: 0.75; margin-top: 1px; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(148, 163, 184, 0.1); white-space: nowrap; }
+    th { background: var(--bg-subcard); color: var(--text-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr:last-child td { border-bottom: none; }
+
+    canvas.chart-canvas { width: 100%; display: block; border-radius: 10px; background: #080d18; border: 1px solid var(--border-subtle); }
+
+    #toastBox { position: fixed; right: 16px; bottom: 16px; z-index: 120; display: flex; flex-direction: column; gap: 8px; max-width: 380px; pointer-events: none; }
+    .toast-item { padding: 11px 14px; border-radius: 12px; font-size: 12px; font-weight: 700; border: 1px solid var(--border-strong); background: #101a2f; color: #ffffff; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45); }
+    .toast-ok { border-color: rgba(34, 197, 94, 0.5); color: #bbf7d0; }
+    .toast-err { border-color: rgba(239, 68, 68, 0.55); color: #fecaca; }
+
+    @keyframes pulseGlowP {
+      0%, 100% { box-shadow: 0 0 30px rgba(59, 130, 246, 0.72), 0 0 68px rgba(37, 99, 235, 0.38), inset 0 0 22px rgba(59, 130, 246, 0.2); }
+      50% { box-shadow: 0 0 44px rgba(96, 165, 250, 0.95), 0 0 88px rgba(59, 130, 246, 0.52), inset 0 0 28px rgba(59, 130, 246, 0.28); }
+    }
+    @keyframes pulseGlowB {
+      0%, 100% { box-shadow: 0 0 30px rgba(239, 68, 68, 0.72), 0 0 68px rgba(220, 38, 38, 0.38), inset 0 0 22px rgba(239, 68, 68, 0.2); }
+      50% { box-shadow: 0 0 44px rgba(248, 113, 113, 0.95), 0 0 88px rgba(239, 68, 68, 0.52), inset 0 0 28px rgba(239, 68, 68, 0.28); }
+    }
+    .signal-glow-p { border-color: rgba(96, 165, 250, 0.98) !important; animation: pulseGlowP 2.1s infinite ease-in-out; }
+    .signal-glow-b { border-color: rgba(248, 113, 113, 0.98) !important; animation: pulseGlowB 2.1s infinite ease-in-out; }
+
+    .engine-selector-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; margin-bottom: 10px; border-radius: 10px; background: rgba(8, 13, 24, 0.85); border: 1px solid var(--border-subtle);
+    }
+    .engine-toggle-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .btn-engine-select {
+      padding: 6px 11px; border-radius: 8px; font-size: 11px; font-weight: 800;
+      background: var(--bg-subcard); color: var(--text-muted); border: 1px solid var(--border-subtle);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-engine-select:hover { color: #ffffff; border-color: var(--border-strong); }
+    .btn-engine-select.active { background: #1e3a8a; color: #ffffff; border-color: rgba(96, 165, 250, 0.78); box-shadow: 0 0 14px rgba(59, 130, 246, 0.28); }
+    .btn-engine-select.active-num { background: rgba(16, 185, 129, 0.22); color: #a7f3d0; border-color: rgba(52, 211, 153, 0.78); box-shadow: 0 0 14px rgba(16, 185, 129, 0.25); }
+
+    .entry-hero-box {
+      display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+      padding: 14px 16px; margin: 6px 0 10px; border-radius: 12px; background: rgba(8, 13, 24, 0.78); border: 1px solid var(--border-subtle);
+    }
+    .entry-hero-main { display: flex; align-items: center; gap: 14px; }
+    .entry-orb { width: 32px; height: 32px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .entry-orb-p { background-color: #3b82f6; box-shadow: 0 0 18px rgba(59, 130, 246, 0.95), 0 0 34px rgba(59, 130, 246, 0.55); border: 2px solid #93c5fd; }
+    .entry-orb-b { background-color: #ef4444; box-shadow: 0 0 18px rgba(239, 68, 68, 0.95), 0 0 34px rgba(239, 68, 68, 0.55); border: 2px solid #fca5a5; }
+    .entry-orb-wait { background-color: #94a3b8; box-shadow: 0 0 14px rgba(148, 163, 184, 0.45); border: 2px solid #cbd5e1; }
+    .entry-hero-name { font-size: clamp(22px, 3.5vw, 34px); font-weight: 950; letter-spacing: 0.04em; line-height: 1.1; text-transform: uppercase; }
+    .entry-name-p { color: #60a5fa; text-shadow: 0 0 22px rgba(59, 130, 246, 0.45); }
+    .entry-name-b { color: #f87171; text-shadow: 0 0 22px rgba(239, 68, 68, 0.45); }
+    .entry-name-wait { color: #cbd5e1; }
+    .entry-hero-sub { margin-top: 8px; font-size: 13px; font-weight: 800; color: #e2e8f0; letter-spacing: 0.02em; }
+    .entry-hero-sub .tie-prot { color: #fde047; }
+    .entry-hero-sub .entry-conf-text { color: #4ade80; }
+
+    .stake-modes-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+    .stake-modes-buttons { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .btn-stake-mode { background: var(--bg-subcard); color: var(--text-muted); border: 1px solid var(--border-subtle); padding: 6px 10px; border-radius: 9px; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-stake-mode:hover { color: #ffffff; border-color: var(--border-strong); }
+    .btn-stake-mode.active-baixa { background: rgba(34, 197, 94, 0.18); color: #86efac; border-color: rgba(34, 197, 94, 0.65); }
+    .btn-stake-mode.active-media { background: rgba(234, 179, 8, 0.18); color: #fde047; border-color: rgba(234, 179, 8, 0.65); }
+    .btn-stake-mode.active-alta { background: rgba(239, 68, 68, 0.22); color: #fecaca; border-color: rgba(248, 113, 113, 0.78); box-shadow: 0 0 14px rgba(239, 68, 68, 0.25); }
+
+    .bigroad-grid-scroll {
+      overflow-x: auto; padding: 10px; border-radius: 10px;
+      background: #080d18; border: 1px solid var(--border-subtle);
+      scroll-behavior: smooth; scrollbar-width: thin;
+    }
+    .bigroad-grid {
+      display: grid; grid-template-rows: repeat(6, 30px); grid-auto-flow: column; grid-auto-columns: 30px;
+      gap: 5px; width: max-content; margin-left: auto;
+    }
+    .bigroad-cell {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: rgba(19, 29, 51, 0.45); border: 1px solid rgba(148, 163, 184, 0.08);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .bigroad-bead {
+      width: 22px; height: 22px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 900; color: #ffffff; position: relative; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+    .bigroad-bead.p { background: #2563eb; border: 2px solid #93c5fd; }
+    .bigroad-bead.b { background: #dc2626; border: 2px solid #fca5a5; }
+    .bigroad-bead.has-tie::after {
+      content: 'T'; position: absolute; right: -4px; bottom: -4px; width: 12px; height: 12px; border-radius: 999px;
+      background: #eab308; color: #090d16; border: 1px solid #fef08a; font-size: 8px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .bigroad-tie-only {
+      width: 22px; height: 22px; border-radius: 999px; background: rgba(234, 179, 8, 0.24);
+      color: #fde047; border: 2px solid #eab308; font-size: 10px; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    .graph-carousel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .carousel-nav-pills { display: inline-flex; align-items: center; gap: 6px; background: #080d18; padding: 4px; border-radius: 10px; border: 1px solid var(--border-subtle); }
+    .carousel-pill-btn { padding: 6px 11px; border-radius: 8px; font-size: 11px; font-weight: 800; color: var(--text-muted); background: transparent; border: 1px solid transparent; }
+    .carousel-pill-btn:hover { color: #ffffff; }
+    .carousel-pill-btn.active { background: #1b2a4a; color: #ffffff; border-color: rgba(96, 165, 250, 0.5); }
+    .carousel-viewport { width: 100%; border-radius: 12px; touch-action: pan-y; user-select: none; }
+    .carousel-slide { width: 100%; }
+
+    .numgraph-layout { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: stretch; }
+    @media (min-width: 768px) { .numgraph-layout { grid-template-columns: minmax(0, 1fr) 228px; } }
+    .numgraph-grid-scroll {
+      overflow-x: auto; padding: 10px; border-radius: 10px;
+      background: #080d18; border: 1px solid var(--border-subtle);
+      scroll-behavior: smooth; scrollbar-width: thin;
+    }
+    .numgraph-grid {
+      display: grid; grid-template-rows: repeat(6, 34px); grid-auto-flow: column; grid-auto-columns: 34px;
+      gap: 6px; width: max-content; margin-left: auto;
+    }
+    .numgraph-cell {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: rgba(19, 29, 51, 0.5); border: 1px solid rgba(148, 163, 184, 0.1);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .numgraph-bead {
+      width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 900; color: #ffffff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+    .numgraph-bead.p { background: #2563eb; border: 2px solid #93c5fd; }
+    .numgraph-bead.b { background: #dc2626; border: 2px solid #fca5a5; }
+    .numgraph-bead.t { background: #ca8a04; color: #090d16; border: 2px solid #fde047; }
+    .numgraph-side-panel { background: #080d18; border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+    .numgraph-row-stat { height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 8px; border-radius: 8px; background: rgba(19, 29, 51, 0.52); border: 1px solid rgba(148, 163, 184, 0.1); font-size: 11px; font-weight: 800; }
+    .numgraph-row-stat.is-active-row { border-color: rgba(96, 165, 250, 0.65); background: rgba(30, 58, 138, 0.25); }
+    .mini-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .mini-dot.b { background: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.7); }
+    .mini-dot.t { background: #eab308; box-shadow: 0 0 6px rgba(234, 179, 8, 0.7); }
+    .mini-dot.p { background: #3b82f6; box-shadow: 0 0 6px rgba(59, 130, 246, 0.7); }
+    .numgraph-stacked-bar { display: flex; width: 100%; height: 18px; border-radius: 999px; overflow: hidden; background: #080d18; border: 1px solid var(--border-subtle); margin-bottom: 10px; font-size: 10px; font-weight: 900; }
+    .numgraph-stacked-seg { display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; transition: width 0.25s ease; }
+
+    .gate-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(6, 10, 19, 0.92); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .gate-overlay.open { display: flex; }
+    .gate-modal {
+      width: 100%; max-width: 440px; background: var(--bg-card);
+      border: 1px solid var(--border-strong); border-radius: 16px; padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .platform-link-btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; text-decoration: none; padding: 10px 12px; border-radius: 10px;
+      background: rgba(59, 130, 246, 0.16); color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.45); font-size: 12px; font-weight: 800;
+    }
+    .platform-link-btn:hover { background: rgba(59, 130, 246, 0.26); color: #ffffff; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="brand-title">
+          <span class="brand-dot"></span>
+          <span>BAC BO PATTERN LAB PRO</span>
+          <span id="apiConnectionBadge" class="badge badge-warn font-mono">CONECTANDO API · FLASK</span>
+        </div>
+        <div class="brand-sub">
+          Laboratório de padrões, estatísticas e análise de fluxo em tempo real
+        </div>
+      </div>
+      <div class="header-actions font-mono">
+        <span id="quickCountInfo" class="badge badge-gray">Total: 0</span>
+        <span id="quickLastInfo" class="badge badge-gray">Última: Nenhuma</span>
+        <button type="button" id="hdrTokenBtn" class="btn-ghost">Acesso</button>
+        <button type="button" id="hdrLoadDemoBtn" class="btn-ghost">Carregar Demo</button>
+        <button type="button" id="hdrUndoBtn" class="btn-ghost">Desfazer</button>
+        <button type="button" id="hdrExportCsvBtn" class="btn-ghost">CSV</button>
+        <button type="button" id="hdrClearBtn" class="btn-danger">Limpar</button>
+      </div>
+    </header>
+
+    <section class="quick-entry-bar" aria-label="Registro rápido de rodada">
+      <div>
+        <label for="quickSumInput" class="kpi-label" style="display:block; margin-bottom:5px;">SCORE VENCEDOR (0–24)</label>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" id="sumDecBtn" class="btn-ghost font-mono" style="padding:9px 11px;">-</button>
+          <input id="quickSumInput" type="number" min="0" max="24" value="7" class="input-control font-mono" style="text-align:center; font-weight:800; font-size:15px;" />
+          <button type="button" id="sumIncBtn" class="btn-ghost font-mono" style="padding:9px 11px;">+</button>
+        </div>
+      </div>
+      <div class="outcome-btn-group">
+        <button type="button" id="quickBtnP" class="btn-outcome btn-player">
+          <span>PLAYER</span>
+          <span class="sub font-mono">AZUL (P)</span>
+        </button>
+        <button type="button" id="quickBtnB" class="btn-outcome btn-banker">
+          <span>BANKER</span>
+          <span class="sub font-mono">VERMELHO (B)</span>
+        </button>
+        <button type="button" id="quickBtnT" class="btn-outcome btn-tie">
+          <span>TIE</span>
+          <span class="sub font-mono">AMARELO (T)</span>
+        </button>
+      </div>
+      <div class="subcard font-mono" style="font-size:11px; color:var(--text-muted);">
+        <div>Base: Resultado + Score.</div>
+        <div>Limite: 100 rodadas.</div>
+      </div>
+      <div class="entry-editable-row font-mono">
+        <div style="display:flex; align-items:center; gap:8px; flex:1 1 320px;">
+          <label for="entryEditableNoteInput" class="kpi-label" style="white-space:nowrap;">NOTA EDITÁVEL:</label>
+          <input id="entryEditableNoteInput" type="text" maxlength="120" placeholder="Escreva ou edite uma observação rápida..." class="input-control" style="padding:7px 10px; font-size:12px;" />
+        </div>
+        <button type="button" id="entryClearNoteBtn" class="btn-ghost" style="padding:6px 10px; font-size:11px;">Limpar Nota</button>
+      </div>
+    </section>
+
+    <nav id="tabsNav" class="tabs-nav font-mono" aria-label="Navegação de módulos"></nav>
+    <main id="viewContainer"></main>
+  </div>
+
+  <!-- Tela de Cadastro / Bloqueio por Clique -->
+  <div id="referralGateOverlay" class="gate-overlay" aria-modal="true" role="dialog">
+    <div class="gate-modal font-mono">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <div class="section-title" style="margin:0;">Acesso à Plataforma</div>
+        <span id="gateStatusBadge" class="badge badge-warn">BLOQUEADO</span>
+      </div>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">
+        cadastre na plafatorma para fazer as operacoes e ligar o painel
+      </p>
+      <div class="stack" style="gap:10px;">
+        <a id="affiliateInviteLink" href="https://www.5k5k777.com/?pid=1654133316&fromPage=ASSIST_CASH_ONE" target="_blank" rel="noopener noreferrer" class="platform-link-btn">
+          Abrir Plataforma
+        </a>
+        <div id="gateClickStatus" class="subcard" style="font-size:11px; color:#fdba74;">
+          Etapa 1/2: clique no link acima para abrir a plataforma.
+        </div>
+        <div>
+          <label for="gateRefCodeInput" class="kpi-label" style="display:block; margin-bottom:4px;">Código / Confirmação</label>
+          <input id="gateRefCodeInput" type="text" placeholder="Informe a confirmação do cadastro" class="input-control" disabled />
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text-muted);">
+          <input id="gateConfirmCheckbox" type="checkbox" disabled />
+          Confirmo que cliquei no link e concluí o cadastro na plataforma
+        </label>
+        <div id="gateMessageBox" class="subcard" style="font-size:11px; color:var(--text-muted); display:none;"></div>
+        <button type="button" id="gateSubmitBtn" class="btn-primary" style="width:100%;" disabled>Confirmar Cadastro e Ligar Painel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'BAC_BO_PATTERN_LAB_PRO_V1_STANDALONE_ZERO_STATE';
+      const REF_CODE_STORAGE_KEY = 'BAC_BO_REF_CODE_V1';
+      const AFFILIATE_UNLOCKED_KEY = 'BAC_BO_AFFILIATE_UNLOCKED_V1';
+      const PLATFORM_CLICKED_KEY = 'BAC_BO_PLATFORM_CLICKED_V1';
+      const DEFAULT_PLATFORM_URL = 'https://www.5k5k777.com/?pid=1654133316&fromPage=ASSIST_CASH_ONE';
+
+      const WARMUP_ROUNDS_REQUIRED = 10;
+      const VISIBLE_GRAPH_COLS = 20;
+      const API_MAX_RECENT_ROUNDS = 100;
+      const DEFAULT_BET_URL = 'https://5k5kqhr.com';
+
+      const COLORS = { P: '#3b82f6', B: '#ef4444', T: '#eab308', confirmed: '#22c55e', inconclusive: '#94a3b8', breakAlert: '#f97316' };
+      const OUTCOME_NAMES = { P: 'Player', B: 'Banker', T: 'Tie' };
+
+      const TABS = [
+        { id: 'dashboard', label: 'Dashboard' },
+        { id: 'bet', label: 'Bet' },
+        { id: 'registro', label: 'Registro' },
+        { id: 'historico', label: 'Histórico' },
+        { id: 'somatorio', label: 'Somatório' },
+        { id: 'alternancia', label: 'Alternância' },
+        { id: 'surf', label: 'Surf' },
+        { id: '2x2', label: '2×2' },
+        { id: '2x1', label: '2×1' },
+        { id: '3x3', label: '3×3' },
+        { id: 'pingpong', label: 'Ping-Pong' },
+        { id: 'puxadas', label: 'Puxadas' },
+        { id: 'tielab', label: 'Tie Lab' },
+        { id: 'horario', label: 'Horário' },
+        { id: 'mistos', label: 'Padrões mistos' },
+        { id: 'backtesting', label: 'Backtesting' },
+        { id: 'montecarlo', label: 'Monte Carlo' },
+        { id: 'manual', label: 'Manual' },
+        { id: 'configuracoes', label: 'Configurações' },
+        { id: 'bigroad', label: 'Big Road' }
+      ];
+
+      let platformLinkClicked = false;
+
+      function getRequiredRoundsForConfirmation(config) {
+        const cfg = config || state.config || defaultConfig();
+        return Math.max(WARMUP_ROUNDS_REQUIRED, Number(cfg.warmupRounds) || WARMUP_ROUNDS_REQUIRED);
+      }
+
+      function hasMinimumRoundsConfirmed(rounds, config, hasActiveG1) {
+        if (hasActiveG1) return true;
+        return (Array.isArray(rounds) ? rounds.length : 0) >= getRequiredRoundsForConfirmation(config);
+      }
+
+      function defaultConfig() {
+        return {
+          activeAnalysisEngine: 'bigroad',
+          recentWindow: 20,
+          warmupRounds: WARMUP_ROUNDS_REQUIRED,
+          ranges: { lowMin: 2, lowMax: 5, midMin: 6, midMax: 8, highMin: 9, highMax: 12 },
+          stakeModes: { activeMode: 'baixa', valBaixa: 5, valMedia: 15, valAlta: 40 },
+          montanteDeviation: { thresholdValue: 150, recoveryWindow: 8, aguardeEnabled: true, highEntryPct: 72 },
+          g1Mode: { enabled: true, multiplier: 1.5, activeCycle: null },
+          betUrl: DEFAULT_BET_URL,
+          affiliateUrl: DEFAULT_PLATFORM_URL
+        };
+      }
+
+      function createInitialState() {
+        return {
+          activeTab: 'dashboard',
+          rounds: [],
+          config: defaultConfig(),
+          ui: {
+            quickSum: 7,
+            entryEditableNote: '',
+            sumCountTarget: 'ALL',
+            confirmClearPending: false,
+            graphSlideIndex: 0,
+            betReloadNonce: 0,
+            filterOutcome: 'ALL',
+            mcTrials: 1000,
+            mcRoundsPerSession: 40,
+            mcBaseStake: 10,
+            mcStopWin: 120,
+            mcStopLoss: 120,
+            mcResult: null
+          }
+        };
+      }
+
+      let state = createInitialState();
+
+      function normalizePlatformUrl(rawUrl) {
+        const txt = String(rawUrl || '').trim();
+        if (!txt) return DEFAULT_BET_URL;
+        if (txt.startsWith('#')) return txt;
+        if (/^https?:\/\//i.test(txt)) return txt;
+        return 'https://' + txt.replace(/^\/+/, '');
+      }
+
+      function getBetUrl(config) {
+        const cfg = config || state.config || defaultConfig();
+        const norm = normalizePlatformUrl(cfg.betUrl || DEFAULT_BET_URL);
+        cfg.betUrl = norm;
+        return norm;
+      }
+
+      function getMontanteDeviationConfig(config) {
+        const cfg = config || state.config || defaultConfig();
+        const defDev = defaultConfig().montanteDeviation;
+        if (!cfg.montanteDeviation || typeof cfg.montanteDeviation !== 'object') cfg.montanteDeviation = { ...defDev };
+        const thr = Number(cfg.montanteDeviation.thresholdValue);
+        cfg.montanteDeviation.thresholdValue = Number.isFinite(thr) && thr >= 0 ? thr : defDev.thresholdValue;
+        const win = parseInt(cfg.montanteDeviation.recoveryWindow, 10);
+        cfg.montanteDeviation.recoveryWindow = Number.isInteger(win) && win >= 3 ? win : defDev.recoveryWindow;
+        return cfg.montanteDeviation;
+      }
+
+      function getG1ModeState(config) {
+        const cfg = config || state.config || defaultConfig();
+        const defG1 = defaultConfig().g1Mode;
+        if (!cfg.g1Mode || typeof cfg.g1Mode !== 'object') cfg.g1Mode = { ...defG1 };
+        return cfg.g1Mode;
+      }
+
+      function showToast(message, type) {
+        const box = document.getElementById('toastBox');
+        if (!box) return;
+        const el = document.createElement('div');
+        el.className = 'toast-item ' + (type === 'error' ? 'toast-err' : type === 'success' ? 'toast-ok' : '');
+        el.textContent = message;
+        box.appendChild(el);
+        setTimeout(() => { try { el.remove(); } catch (_) {} }, 3000);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function formatBRL(value) {
+        const num = Number(value);
+        const safe = Number.isFinite(num) ? num : 0;
+        return safe.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      }
+
+      function formatDateTime(ts) { const d = new Date(ts); return Number.isNaN(d.getTime()) ? '--/--/---- --:--:--' : d.toLocaleString('pt-BR'); }
+      function formatTimeOnly(ts) { const d = new Date(ts); return Number.isNaN(d.getTime()) ? '--:--' : d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+
+      function reindexRounds() { state.rounds.forEach((r, idx) => { r.round = idx + 1; }); }
+
+      function saveState() {
+        try {
+          getG1ModeState(state.config);
+          getMontanteDeviationConfig(state.config);
+          getBetUrl(state.config);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function loadCleanStartState() {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        state = createInitialState();
+      }
+
+      function setApiBadge(online, text) {
+        const badge = document.getElementById('apiConnectionBadge');
+        if (!badge) return;
+        badge.className = 'badge font-mono ' + (online ? 'badge-ok' : 'badge-warn');
+        badge.textContent = text;
+      }
+
+      function syncAffiliateLink(url) {
+        const linkEl = document.getElementById('affiliateInviteLink');
+        if (!linkEl) return;
+        const target = String(url || state.config.affiliateUrl || DEFAULT_PLATFORM_URL).trim() || DEFAULT_PLATFORM_URL;
+        linkEl.href = target;
+      }
+
+      function syncGateUnlockButton() {
+        const refInp = document.getElementById('gateRefCodeInput');
+        const checkbox = document.getElementById('gateConfirmCheckbox');
+        const submitBtn = document.getElementById('gateSubmitBtn');
+        const statusEl = document.getElementById('gateClickStatus');
+
+        if (refInp) refInp.disabled = !platformLinkClicked;
+        if (checkbox) checkbox.disabled = !platformLinkClicked;
+
+        if (statusEl) {
+          if (platformLinkClicked) {
+            statusEl.style.color = '#86efac';
+            statusEl.textContent = 'Etapa 2/2: link aberto. Conclua o cadastro, marque a caixa e confirme.';
+          } else {
+            statusEl.style.color = '#fdba74';
+            statusEl.textContent = 'Etapa 1/2: clique no link acima para abrir a plataforma.';
+          }
+        }
+        if (submitBtn) submitBtn.disabled = !(platformLinkClicked && checkbox && checkbox.checked);
+      }
+
+      function markPlatformLinkClicked() {
+        platformLinkClicked = true;
+        try { localStorage.setItem(PLATFORM_CLICKED_KEY, '1'); } catch (_) {}
+        syncGateUnlockButton();
+        showGateModal(true, 'AGUARDANDO CADASTRO', 'badge-warn', 'Link aberto. Após cadastrar na plataforma, marque a confirmação abaixo.');
+      }
+
+      function showGateModal(open, statusLabel, statusClass, message) {
+        const overlay = document.getElementById('referralGateOverlay');
+        const badge = document.getElementById('gateStatusBadge');
+        const msgBox = document.getElementById('gateMessageBox');
+        if (!overlay) return;
+        overlay.classList.toggle('open', Boolean(open));
+        if (badge && statusLabel) { badge.className = 'badge ' + (statusClass || 'badge-warn'); badge.textContent = statusLabel; }
+        if (msgBox) {
+          if (message) { msgBox.style.display = 'block'; msgBox.textContent = message; }
+          else { msgBox.style.display = 'none'; }
+        }
+        syncGateUnlockButton();
+      }
+
+      function unlockAccessAutomatically(refCode) {
+        if (refCode) localStorage.setItem(REF_CODE_STORAGE_KEY, refCode);
+        localStorage.setItem(AFFILIATE_UNLOCKED_KEY, '1');
+        showGateModal(false);
+        showToast('Cadastro confirmado — painel ligado automaticamente!', 'success');
+      }
+
+      async function checkGateStatusOnLoad() {
+        const savedRef = localStorage.getItem(REF_CODE_STORAGE_KEY) || '';
+        const refInp = document.getElementById('gateRefCodeInput');
+        if (refInp && savedRef) refInp.value = savedRef;
+        platformLinkClicked = localStorage.getItem(PLATFORM_CLICKED_KEY) === '1';
+
+        if (localStorage.getItem(AFFILIATE_UNLOCKED_KEY) === '1' && platformLinkClicked) {
+          showGateModal(false);
+          return;
+        }
+        try {
+          const res = await fetch('/api/gate/status');
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          setApiBadge(true, 'API CONECTADA · FLASK');
+          if (data.affiliate_url || data.invite_url) {
+            state.config.affiliateUrl = data.affiliate_url || data.invite_url;
+            syncAffiliateLink(state.config.affiliateUrl);
+          } else { syncAffiliateLink(DEFAULT_PLATFORM_URL); }
+          showGateModal(true, platformLinkClicked ? 'AGUARDANDO CADASTRO' : 'BLOQUEADO', 'badge-warn', data.message || '');
+        } catch (_) {
+          setApiBadge(false, 'MODO LOCAL · OFFLINE');
+          syncAffiliateLink(DEFAULT_PLATFORM_URL);
+          showGateModal(true, platformLinkClicked ? 'AGUARDANDO CADASTRO' : 'BLOQUEADO', 'badge-warn', '');
+        }
+      }
+
+      async function confirmAffiliateAndUnlock() {
+        const refCode = String(document.getElementById('gateRefCodeInput')?.value || '').trim();
+        const confirmed = Boolean(document.getElementById('gateConfirmCheckbox')?.checked);
+        if (!platformLinkClicked) {
+          showGateModal(true, 'BLOQUEADO', 'badge-warn', 'Clique no link da plataforma antes de confirmar.');
+          syncGateUnlockButton();
+          return;
+        }
+        if (!confirmed) {
+          showGateModal(true, 'BLOQUEADO', 'badge-warn', 'Marque a confirmação após concluir o cadastro.');
+          syncGateUnlockButton();
+          return;
+        }
+        try {
+          const res = await fetch('/api/referral/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ref_code: refCode, code: refCode, confirmed: true, link_clicked: true })
+          });
+          if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            unlockAccessAutomatically(data.ref_code || refCode);
+            return;
+          }
+        } catch (_) {}
+        unlockAccessAutomatically(refCode);
+      }
+
+      function validateSum(val) {
+        const n = Number(val);
+        if (!Number.isInteger(n) || n < 0 || n > 24) return { ok: false, error: 'Score entre 0 e 24.' };
+        return { ok: true, value: n };
+      }
+
+      function validateOutcome(code) {
+        if (code === 'P' || code === 'B' || code === 'T') return { ok: true, value: code };
+        return { ok: false, error: 'Resultado inválido.' };
+      }
+
+      function getStakeModeInfo(config) {
+        const cfg = config || state.config || defaultConfig();
+        const sm = { ...defaultConfig().stakeModes, ...(cfg.stakeModes || {}) };
+        const activeMode = ['baixa', 'media', 'alta'].includes(sm.activeMode) ? sm.activeMode : 'baixa';
+        const valBaixa = Math.max(0, Number(sm.valBaixa) || 0);
+        const valMedia = Math.max(0, Number(sm.valMedia) || 0);
+        const valAlta = Math.max(0, Number(sm.valAlta) || 0);
+        const activeVal = activeMode === 'alta' ? valAlta : (activeMode === 'media' ? valMedia : valBaixa);
+        return { activeMode, valBaixa, valMedia, valAlta, activeVal };
+      }
+
+      function getNonTieRounds(rounds) { return (rounds || []).filter(r => r.outcome === 'P' || r.outcome === 'B'); }
+
+      function addRound(outcome, sumInput, customTimestamp, amountsObj) {
+        const vSum = validateSum(sumInput);
+        if (!vSum.ok) { showToast(vSum.error, 'error'); return false; }
+        const vOut = validateOutcome(outcome);
+        if (!vOut.ok) { showToast(vOut.error, 'error'); return false; }
+        const ts = typeof customTimestamp === 'number' && !Number.isNaN(customTimestamp) ? customTimestamp : Date.now();
+        const noteText = String(state.ui.entryEditableNote || '').trim();
+        const bAmt = Number(amountsObj?.bankerAmount) || 0;
+        const pAmt = Number(amountsObj?.playerAmount) || 0;
+        const tAmt = Number(amountsObj?.tieAmount) || 0;
+        const rawTot = Number(amountsObj?.totalAmount);
+        const totAmt = Number.isFinite(rawTot) && rawTot > 0 ? rawTot : (bAmt + pAmt + tAmt);
+
+        const record = {
+          id: 'rnd_' + ts + '_' + Math.random().toString(36).slice(2, 7),
+          round: state.rounds.length + 1,
+          outcome: vOut.value,
+          sum: vSum.value,
+          bankerAmount: bAmt,
+          playerAmount: pAmt,
+          tieAmount: tAmt,
+          totalAmount: totAmt,
+          note: noteText,
+          timestamp: ts
+        };
+        state.rounds.push(record);
+        if (state.rounds.length > API_MAX_RECENT_ROUNDS) state.rounds = state.rounds.slice(-API_MAX_RECENT_ROUNDS);
+        reindexRounds();
+        state.ui.quickSum = vSum.value;
+        state.ui.confirmClearPending = false;
+        saveState();
+        renderAll();
+        showToast(`#${record.round}: ${record.sum} · ${record.outcome}`, 'success');
+        return true;
+      }
+
+      function undoLastRound() {
+        if (!state.rounds.length) { showToast('Sem rodadas.', 'error'); return; }
+        const removed = state.rounds.pop();
+        reindexRounds(); saveState(); renderAll();
+        showToast(`Desfeito: ${removed.sum} · ${removed.outcome}`, 'success');
+      }
+
+      function deleteRoundById(id) {
+        const idx = state.rounds.findIndex(r => r.id === id);
+        if (idx === -1) return;
+        state.rounds.splice(idx, 1);
+        reindexRounds(); saveState(); renderAll();
+        showToast('Excluído.', 'success');
+      }
+
+      function clearHistoryConfirmed() {
+        state.rounds = [];
+        state.ui.confirmClearPending = false;
+        saveState(); renderAll();
+        showToast('Histórico limpo.', 'success');
+      }
+
+      function loadDemoDataset(silent) {
+        const demoSpec = [
+          [7, 'P', 1200, 1500, 300], [8, 'B', 2100, 900, 200], [4, 'P', 800, 1400, 150], [6, 'B', 1950, 1100, 250], [7, 'T', 1000, 1000, 900],
+          [9, 'B', 2400, 1200, 400], [5, 'P', 950, 1800, 200], [8, 'B', 2200, 1300, 350], [7, 'B', 1750, 1450, 300], [6, 'B', 2050, 1250, 250],
+          [5, 'P', 1100, 1650, 180], [6, 'P', 1300, 1700, 220], [8, 'B', 2150, 1050, 310], [7, 'B', 1850, 1200, 240], [4, 'P', 900, 1550, 140],
+          [9, 'B', 2300, 1150, 280], [6, 'P', 1250, 1600, 210], [8, 'B', 2000, 1350, 320], [7, 'P', 1400, 1750, 260], [5, 'B', 1900, 1100, 190]
+        ];
+        const now = Date.now(), start = now - demoSpec.length * 60000;
+        state.rounds = demoSpec.map(([sum, outcome, bAmt, pAmt, tAmt], idx) => ({
+          id: 'demo_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+          round: idx + 1, outcome, sum, bankerAmount: bAmt, playerAmount: pAmt, tieAmount: tAmt,
+          totalAmount: bAmt + pAmt + tAmt, note: '', timestamp: start + idx * 60000
+        }));
+        saveState(); renderAll();
+        if (!silent) showToast(`Demo: ${state.rounds.length} rodadas.`, 'success');
+      }
+
+      function getCounts(rounds) {
+        let p = 0, b = 0, t = 0;
+        for (const r of rounds) { if (r.outcome === 'P') p++; else if (r.outcome === 'B') b++; else if (r.outcome === 'T') t++; }
+        const total = rounds.length;
+        return { total, p, b, t, pctP: total ? (p / total) * 100 : 0, pctB: total ? (b / total) * 100 : 0, pctT: total ? (t / total) * 100 : 0 };
+      }
+
+      function analyzeAlternation(rounds) {
+        const items = getNonTieRounds(rounds);
+        const episodes = [];
+        let len = 0, lastPB = null, startR = 0;
+        for (let i = 0; i < items.length; i++) {
+          const cur = items[i];
+          if (lastPB === null) { lastPB = cur.outcome; len = 1; startR = cur.round; }
+          else if (cur.outcome !== lastPB) { if (len === 1) startR = items[i - 1].round; len += 1; lastPB = cur.outcome; }
+          else { if (len >= 2) episodes.push({ length: len, startRound: startR, endRound: items[i - 1].round }); lastPB = cur.outcome; len = 1; startR = cur.round; }
+        }
+        if (len >= 2) episodes.push({ length: len, startRound: startR, endRound: items[items.length - 1].round });
+        return { episodes, totalAlternations: episodes.length, currentLength: len >= 2 ? len : 0, maxLength: episodes.reduce((m, e) => Math.max(m, e.length), 0) };
+      }
+
+      function analyzeRepetitionAndPulls(rounds) {
+        const seq = getNonTieRounds(rounds);
+        const pbBlocks = [];
+        let i = 0;
+        while (i < seq.length) {
+          const out = seq[i].outcome; let j = i + 1;
+          while (j < seq.length && seq[j].outcome === out) j++;
+          pbBlocks.push({ outcome: out, length: j - i, startRound: seq[i].round, endRound: seq[j - 1].round });
+          i = j;
+        }
+        const lastBlock = pbBlocks.length ? pbBlocks[pbBlocks.length - 1] : null;
+        return { blocks: pbBlocks, pbBlocks, currentRepetition: lastBlock && lastBlock.length >= 2 ? lastBlock : null, maxRepLen: pbBlocks.reduce((m, b) => Math.max(m, b.length), 0) };
+      }
+
+      function resolve2x1vs2x2Regime(rounds) {
+        const seq = getNonTieRounds(rounds), rep = analyzeRepetitionAndPulls(rounds), alt = analyzeAlternation(rounds);
+        const blocks = rep.pbBlocks, bCount = blocks.length;
+        const lastBlk = bCount ? blocks[bCount - 1] : null, prevBlk = bCount >= 2 ? blocks[bCount - 2] : null;
+        let dominantRegime = null;
+        if (rep.currentRepetition && rep.currentRepetition.length >= 4) dominantRegime = { key: 'rep4', label: `Surf ${rep.currentRepetition.length}×${rep.currentRepetition.outcome}`, expectedNext: rep.currentRepetition.outcome };
+        else if (lastBlk && prevBlk && lastBlk.length === 2 && prevBlk.length === 2 && lastBlk.outcome !== prevBlk.outcome) dominantRegime = { key: '2x2', label: `2×2 (${prevBlk.outcome}${prevBlk.outcome}-${lastBlk.outcome}${lastBlk.outcome})`, expectedNext: prevBlk.outcome };
+        else if (lastBlk && prevBlk && lastBlk.length === 1 && prevBlk.length === 2 && lastBlk.outcome !== prevBlk.outcome) dominantRegime = { key: '2x1', label: `2×1 (${prevBlk.outcome}${prevBlk.outcome}-${lastBlk.outcome})`, expectedNext: prevBlk.outcome };
+        else if (alt.currentLength >= 4 && seq.length) dominantRegime = { key: 'alt4', label: `Ping-Pong ${alt.currentLength}`, expectedNext: seq[seq.length - 1].outcome === 'P' ? 'B' : 'P' };
+        return { dominantRegime, blocks };
+      }
+
+      function analyzeSumPullInfluence(rounds, targetSum) {
+        const sumsToInspect = [];
+        if (targetSum && targetSum !== 'ALL') { const p = parseInt(targetSum, 10); if (p >= 0 && p <= 24) sumsToInspect.push(p); }
+        if (!sumsToInspect.length) for (let s = 2; s <= 12; s++) sumsToInspect.push(s);
+
+        const items = sumsToInspect.map(s => {
+          let occurrences = 0, validNextTotal = 0;
+          const nextCounts = { P: 0, B: 0, T: 0 };
+          for (let i = 0; i < rounds.length; i++) {
+            if (rounds[i].sum === s) {
+              occurrences++;
+              if (i + 1 < rounds.length) { const nxt = rounds[i + 1].outcome; if (nextCounts[nxt] !== undefined) { nextCounts[nxt]++; validNextTotal++; } }
+            }
+          }
+          const exactPct = {
+            P: validNextTotal ? (nextCounts.P / validNextTotal) * 100 : 0,
+            B: validNextTotal ? (nextCounts.B / validNextTotal) * 100 : 0,
+            T: validNextTotal ? (nextCounts.T / validNextTotal) * 100 : 0
+          };
+          const ranked = ['P', 'B'].map(code => ({ code, name: OUTCOME_NAMES[code], count: nextCounts[code], pct: exactPct[code] })).sort((a, b) => b.count - a.count || b.pct - a.pct);
+          return { sum: s, occurrences, validNextTotal, nextCounts, exactPct, leader: validNextTotal > 0 ? ranked[0] : null };
+        });
+        return { items };
+      }
+
+      function computeMainDashboardSignal(rounds, config) {
+        const cfg = config || defaultConfig(), stakeInfo = getStakeModeInfo(cfg);
+        const warmupTarget = Math.max(10, Number(cfg.warmupRounds) || WARMUP_ROUNDS_REQUIRED), total = rounds.length, c = getCounts(rounds);
+        const regime = resolve2x1vs2x2Regime(rounds);
+
+        if (total < warmupTarget) {
+          return { isWaiting: true, code: null, chancePct: '—', tiePct: '—', whyShort: `Base mínima de ${warmupTarget} rodadas (${total}/${warmupTarget}).`, displayTitle: 'SEM DADOS', glowClass: '', stakeInfo };
+        }
+        const hasPattern = Boolean(regime.dominantRegime && (regime.dominantRegime.expectedNext === 'P' || regime.dominantRegime.expectedNext === 'B'));
+        if (!hasPattern) {
+          return { isWaiting: true, code: null, chancePct: '—', tiePct: '—', whyShort: 'Sem padrão confirmado.', displayTitle: 'SEM DADOS', glowClass: '', stakeInfo };
+        }
+        const code = regime.dominantRegime.expectedNext;
+        return {
+          isWaiting: false, code, chancePct: '58.0%', tiePct: `${c.pctT.toFixed(1)}%`,
+          whyShort: `Padrão ${regime.dominantRegime.label} → ${code}.`,
+          displayTitle: code === 'P' ? 'PLAYER' : 'BANKER',
+          glowClass: code === 'P' ? 'signal-glow-p' : 'signal-glow-b',
+          stakeInfo
+        };
+      }
+
+      function buildNumericGridMatrix(rounds) {
+        const list = Array.isArray(rounds) ? rounds : [];
+        const totalColsAll = Math.max(6, Math.ceil(list.length / 6) + 1);
+        const startCol = Math.max(0, totalColsAll - VISIBLE_GRAPH_COLS);
+        const columns = [];
+        for (let c = startCol; c < totalColsAll; c++) {
+          const colCells = [];
+          for (let r = 0; r < 6; r++) { const idx = c * 6 + r; colCells.push(idx < list.length ? list[idx] : null); }
+          columns.push({ colIndex: c, cells: colCells });
+        }
+        const rowStats = [];
+        let totalB = 0, totalT = 0, totalP = 0;
+        for (let r = 0; r < 6; r++) {
+          let b = 0, t = 0, p = 0;
+          for (let i = r; i < list.length; i += 6) {
+            if (list[i].outcome === 'B') b++; else if (list[i].outcome === 'T') t++; else if (list[i].outcome === 'P') p++;
+          }
+          totalB += b; totalT += t; totalP += p;
+          const rowTotal = b + t + p;
+          rowStats.push({
+            rowNumber: r + 1, rowIndex: r, b, t, p, total: rowTotal,
+            pctB: rowTotal > 0 ? Math.round((b / rowTotal) * 100) : 0,
+            pctT: rowTotal > 0 ? Math.round((t / rowTotal) * 100) : 0,
+            pctP: rowTotal > 0 ? Math.round((p / rowTotal) * 100) : 0
+          });
+        }
+        const grandTotal = totalB + totalT + totalP;
+        const topBar = {
+          pctP: grandTotal > 0 ? Math.round((totalP / grandTotal) * 100) : 0,
+          pctT: grandTotal > 0 ? Math.round((totalT / grandTotal) * 100) : 0,
+          pctB: grandTotal > 0 ? Math.round((totalB / grandTotal) * 100) : 0
+        };
+        const nextRowIndex = list.length % 6;
+        return { columns, rowStats, topBar, nextRowIndex, nextRowNumber: nextRowIndex + 1, nextRowStat: rowStats[nextRowIndex] || rowStats[0] };
+      }
+
+      function computeNumericEngineSignal(rounds, config) {
+        const cfg = config || state.config || defaultConfig();
+        const matrix = buildNumericGridMatrix(rounds);
+        const total = rounds.length, reqRounds = getRequiredRoundsForConfirmation(cfg);
+        const last = total > 0 ? rounds[total - 1] : null, rowStat = matrix.nextRowStat;
+
+        if (!last || !hasMinimumRoundsConfirmed(rounds, cfg, false)) {
+          return { isWaiting: true, code: null, chancePct: '—', tiePct: '—', displayTitle: 'SEM DADOS', patternLabel: `Base ${Math.min(total, reqRounds)}/${reqRounds}`, contextDetail: `Aguarda ${reqRounds} rodadas.`, matrix };
+        }
+        const sumPullAll = analyzeSumPullInfluence(rounds, 'ALL');
+        const lastSumItem = sumPullAll.items.find(x => x.sum === last.sum) || null;
+        const pSumPct = lastSumItem ? lastSumItem.exactPct.P : 0;
+        const bSumPct = lastSumItem ? lastSumItem.exactPct.B : 0;
+        const tSumPct = lastSumItem ? lastSumItem.exactPct.T : 0;
+        if (lastSumItem && lastSumItem.validNextTotal > 0 && Math.abs(pSumPct - bSumPct) < 0.001) {
+          return { isWaiting: true, code: null, chancePct: '50%', tiePct: `${tSumPct.toFixed(1)}%`, displayTitle: 'SEM DADOS', patternLabel: `Score ${last.sum} empatado`, contextDetail: `Empate no Score ${last.sum}.`, matrix };
+        }
+        const rowPbTotal = rowStat.p + rowStat.b;
+        const rowPctP = rowPbTotal > 0 ? (rowStat.p / rowPbTotal) * 100 : 50;
+        const rowPctB = rowPbTotal > 0 ? (rowStat.b / rowPbTotal) * 100 : 50;
+        const estP = (pSumPct * 0.6) + (rowPctP * 0.4), estB = (bSumPct * 0.6) + (rowPctB * 0.4);
+        const targetCode = estP >= estB ? 'P' : 'B', estConf = Math.max(estP, estB);
+        return {
+          isWaiting: false, code: targetCode, chancePct: `${estConf.toFixed(1)}%`, tiePct: `${(tSumPct > 0 ? tSumPct : rowStat.pctT).toFixed(1)}%`,
+          displayTitle: targetCode === 'P' ? 'PLAYER' : 'BANKER', patternLabel: `Score ${last.sum} + L${matrix.nextRowNumber}`,
+          contextDetail: `L${matrix.nextRowNumber} (B:${rowStat.pctB}% T:${rowStat.pctT}% P:${rowStat.pctP}%)`, matrix
+        };
+      }
+
+      function computeLast5AverageEntry(rounds) {
+        const slice = [...(rounds || [])].slice(-5);
+        const count = slice.length;
+        if (!count) return { count: 0, avgP: 0, avgB: 0, avgT: 0, pctT: 0, winP: 0, winB: 0, winT: 0, label: 'SEM DADOS', badgeClass: 'badge-gray' };
+        let sumP = 0, sumB = 0, sumT = 0, winP = 0, winB = 0, winT = 0;
+        for (const r of slice) {
+          sumP += Number(r.playerAmount) || 0; sumB += Number(r.bankerAmount) || 0; sumT += Number(r.tieAmount) || 0;
+          if (r.outcome === 'P') winP++; else if (r.outcome === 'B') winB++; else if (r.outcome === 'T') winT++;
+        }
+        const avgP = sumP / count, avgB = sumB / count, avgT = sumT / count, avgTotal = avgP + avgB + avgT;
+        const pctP = avgTotal > 0 ? (avgP / avgTotal) * 100 : (winP / count) * 100;
+        const pctB = avgTotal > 0 ? (avgB / avgTotal) * 100 : (winB / count) * 100;
+        const pctT = avgTotal > 0 ? (avgT / avgTotal) * 100 : (winT / count) * 100;
+        const targetSide = pctP >= pctB ? 'P' : 'B';
+        return { count, avgP, avgB, avgT, pctT, winP, winB, winT, label: targetSide === 'P' ? `PLAYER (${pctP.toFixed(1)}%)` : `BANKER (${pctB.toFixed(1)}%)`, badgeClass: targetSide === 'P' ? 'badge-p' : 'badge-b' };
+      }
+
+      function renderLast5SidePanel(rounds) {
+        const last5 = [...(rounds || [])].slice(-5).reverse();
+        const avg5 = computeLast5AverageEntry(rounds);
+        const rowsHtml = last5.length
+          ? last5.map(r => {
+              const badgeCls = r.outcome === 'P' ? 'badge-p' : (r.outcome === 'B' ? 'badge-b' : 'badge-t');
+              return `<div class="last5-row font-mono"><div style="display:flex; align-items:center; gap:5px;"><span style="font-size:10px; color:#94a3b8;">#${r.round}</span><span class="badge ${badgeCls}" style="padding:2px 7px; font-size:11px; font-weight:900;">${r.outcome}</span></div><div class="last5-amounts"><div class="last5-amt-box" style="color:#93c5fd;">P ${formatBRL(r.playerAmount || 0)}</div><div class="last5-amt-box" style="color:#fca5a5;">B ${formatBRL(r.bankerAmount || 0)}</div><div class="last5-amt-box" style="color:#fde047;">T ${formatBRL(r.tieAmount || 0)}</div></div></div>`;
+            }).join('')
+          : `<div class="subcard font-mono" style="font-size:11px; color:var(--text-muted); text-align:center; padding:18px 8px;">Sem rodadas.</div>`;
+        const avgBoxHtml = avg5.count
+          ? `<div class="last5-avg-card font-mono"><div style="display:flex; justify-content:space-between; align-items:center; gap:6px;"><span class="kpi-label" style="color:#e2e8f0;">MÉDIA (${avg5.count}R)</span><span class="badge ${avg5.badgeClass}">${escapeHtml(avg5.label)}</span></div><div class="last5-amounts"><div class="last5-amt-box" style="color:#93c5fd;">P ${formatBRL(avg5.avgP)}</div><div class="last5-amt-box" style="color:#fca5a5;">B ${formatBRL(avg5.avgB)}</div><div class="last5-amt-box" style="color:#fde047;">T ${formatBRL(avg5.avgT)}</div></div></div>`
+          : '';
+        return `<aside class="last5-side-card"><div style="display:flex; justify-content:space-between; align-items:center; gap:6px;" class="font-mono"><span class="kpi-label" style="color:#e2e8f0;">ÚLTIMOS 5 RESULTADOS</span><span class="badge badge-gray">P · B · T</span></div><div style="display:flex; flex-direction:column; gap:6px;">${rowsHtml}</div>${avgBoxHtml}</aside>`;
+      }
+
+      function renderBetPlatformTab() {
+        const baseUrl = getBetUrl(state.config);
+        const nonce = Number(state.ui?.betReloadNonce) || 0;
+        const iframeSrc = nonce > 0 ? `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}_reload=${nonce}` : baseUrl;
+        return `
+          <div class="stack bet-platform-stack">
+            <div class="card bet-platform-card">
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+                <div class="section-title" style="margin-bottom:0;">Bet</div>
+                <span class="badge badge-ok font-mono">${escapeHtml(baseUrl)}</span>
+              </div>
+              <div class="platform-toolbar font-mono">
+                <div class="url-group">
+                  <label for="betPlatformUrlInput" class="kpi-label" style="white-space:nowrap;">URL:</label>
+                  <input id="betPlatformUrlInput" type="text" value="${escapeHtml(baseUrl)}" class="input-control" style="padding:7px 10px; font-size:12px;" />
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                  <button type="button" id="betReloadBtn" class="btn-ghost">Recarregar</button>
+                  <a href="${escapeHtml(baseUrl)}" target="_blank" rel="noopener noreferrer" class="btn-primary" style="text-decoration:none; display:inline-flex; align-items:center; border-radius:10px;">Abrir em Nova Guia</a>
+                </div>
+              </div>
+              <div class="platform-frame-wrap">
+                <iframe id="betPlatformFrame" class="platform-frame" src="${escapeHtml(iframeSrc)}" title="Bet" allow="fullscreen; autoplay; clipboard-read; clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      function analyzeSums(rounds) {
+        const dist = {};
+        for (let s = 2; s <= 12; s++) dist[s] = 0;
+        for (const r of rounds) dist[r.sum] = (dist[r.sum] || 0) + 1;
+        const total = rounds.length;
+        const rows = [];
+        for (let s = 2; s <= 12; s++) rows.push({ sum: s, abs: dist[s] || 0, pct: total ? ((dist[s] || 0) / total) * 100 : 0 });
+        return { total, rows };
+      }
+
+      function prepareCanvas(canvas, height) {
+        if (!canvas) return null;
+        const parentW = canvas.parentElement ? canvas.parentElement.clientWidth : 600;
+        const w = Math.max(240, parentW - 4), h = height || 205;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr); canvas.style.height = h + 'px';
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+        return { ctx, w, h };
+      }
+
+      function drawBarChart(canvas, items, opts) {
+        const prep = prepareCanvas(canvas, (opts && opts.height) || 205);
+        if (!prep || !items || !items.length) return;
+        const { ctx, w, h } = prep;
+        const padL = 34, padR = 12, padT = 20, padB = 26;
+        const plotW = Math.max(40, w - padL - padR), plotH = Math.max(40, h - padT - padB);
+        const maxVal = Math.max(1, ...items.map(x => Number(x.value) || 0));
+        const stepW = plotW / items.length, barW = Math.max(6, Math.min(34, stepW * 0.66));
+        items.forEach((item, idx) => {
+          const val = Number(item.value) || 0, bh = (val / maxVal) * plotH;
+          const x = padL + idx * stepW + (stepW - barW) / 2, y = padT + plotH - bh;
+          ctx.fillStyle = item.color || '#3b82f6'; ctx.fillRect(x, y, barW, bh);
+          ctx.fillStyle = '#94a3b8'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+          ctx.fillText(String(item.label), x + barW / 2, h - 8);
+        });
+        ctx.textAlign = 'left';
+      }
+
+      function drawSequenceStripChart(canvas, rounds, height) {
+        const prep = prepareCanvas(canvas, height || 205);
+        if (!prep || !rounds.length) return;
+        const { ctx, w, h } = prep;
+        const visible = rounds.slice(-60), pad = 18;
+        const laneY = { P: h * 0.28, T: h * 0.52, B: h * 0.76 };
+        const stepX = (w - pad * 2) / Math.max(1, visible.length - 1);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)'; ctx.lineWidth = 1.5; ctx.beginPath();
+        visible.forEach((r, idx) => { const x = pad + idx * stepX, y = laneY[r.outcome] || laneY.P; if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+        ctx.stroke();
+      }
+
+      function scrollGraphsToLatestRight() {
+        requestAnimationFrame(() => {
+          document.querySelectorAll('.bigroad-grid-scroll, .numgraph-grid-scroll').forEach(el => { el.scrollLeft = el.scrollWidth; });
+        });
+      }
+
+      function buildBigRoadMatrix(rounds) {
+        const list = Array.isArray(rounds) ? rounds : [];
+        const columns = [];
+        let currentCol = null;
+        for (const r of list) {
+          if (r.outcome === 'T') {
+            if (currentCol && currentCol.cells.length > 0) { const lastCell = currentCol.cells[currentCol.cells.length - 1]; lastCell.ties = (lastCell.ties || 0) + 1; }
+            else { currentCol = { outcome: 'T', cells: [{ round: r.round, sum: r.sum, outcome: 'T', ties: 1 }] }; columns.push(currentCol); }
+            continue;
+          }
+          if (!currentCol || currentCol.outcome !== r.outcome || currentCol.outcome === 'T') {
+            currentCol = { outcome: r.outcome, cells: [{ round: r.round, sum: r.sum, outcome: r.outcome, ties: 0 }] }; columns.push(currentCol);
+          } else {
+            currentCol.cells.push({ round: r.round, sum: r.sum, outcome: r.outcome, ties: 0 });
+          }
+        }
+        const totalColsAll = Math.max(8, columns.length + 1), startCol = Math.max(0, totalColsAll - VISIBLE_GRAPH_COLS);
+        const gridCells = [];
+        for (let c = startCol; c < totalColsAll; c++) {
+          const colObj = columns[c] || null;
+          for (let row = 0; row < 6; row++) {
+            const cellData = colObj ? (colObj.cells.length <= 6 ? (colObj.cells[row] || null) : (row === 5 ? colObj.cells[colObj.cells.length - 1] : (colObj.cells[row] || null))) : null;
+            if (!cellData) gridCells.push(`<div class="bigroad-cell"></div>`);
+            else if (cellData.outcome === 'T') gridCells.push(`<div class="bigroad-cell"><span class="bigroad-tie-only">T</span></div>`);
+            else gridCells.push(`<div class="bigroad-cell"><span class="bigroad-bead ${cellData.outcome === 'P' ? 'p' : 'b'} ${cellData.ties > 0 ? 'has-tie' : ''}">${cellData.outcome}</span></div>`);
+          }
+        }
+        return { gridHtml: `<div class="bigroad-grid font-mono">${gridCells.join('')}</div>` };
+      }
+
+      function renderNumericGraphSection(numMatrix, numSig) {
+        const { columns, rowStats, topBar, nextRowIndex } = numMatrix;
+        const cellsHtml = [];
+        for (let c = 0; c < columns.length; c++) {
+          const colObj = columns[c];
+          for (let r = 0; r < 6; r++) {
+            const item = colObj.cells[r];
+            if (!item) cellsHtml.push(`<div class="numgraph-cell"></div>`);
+            else cellsHtml.push(`<div class="numgraph-cell"><span class="numgraph-bead ${item.outcome === 'P' ? 'p' : (item.outcome === 'B' ? 'b' : 't')}">${item.sum}</span></div>`);
+          }
+        }
+        const sideStatsHtml = rowStats.map(rs => `<div class="numgraph-row-stat ${rs.rowIndex === nextRowIndex ? 'is-active-row' : ''}"><span style="display:inline-flex; align-items:center; gap:4px; color:#fca5a5;"><span class="mini-dot b"></span>${rs.pctB}%</span><span style="display:inline-flex; align-items:center; gap:4px; color:#fde047;"><span class="mini-dot t"></span>${rs.pctT}%</span><span style="display:inline-flex; align-items:center; gap:4px; color:#93c5fd;"><span class="mini-dot p"></span>${rs.pctP}%</span></div>`).join('');
+        return `<div>
+          <div class="numgraph-stacked-bar font-mono">
+            <div class="numgraph-stacked-seg" style="width:${Math.max(8, topBar.pctP)}%; background:#2563eb; color:#ffffff;">${topBar.pctP}%</div>
+            <div class="numgraph-stacked-seg" style="width:${Math.max(8, topBar.pctT)}%; background:#eab308; color:#090d16;">${topBar.pctT}%</div>
+            <div class="numgraph-stacked-seg" style="width:${Math.max(8, topBar.pctB)}%; background:#dc2626; color:#ffffff;">${topBar.pctB}%</div>
+          </div>
+          <div class="numgraph-layout font-mono">
+            <div class="numgraph-grid-scroll"><div class="numgraph-grid">${cellsHtml.join('')}</div></div>
+            <div class="numgraph-side-panel">${sideStatsHtml}</div>
+          </div>
+          <div class="subcard font-mono" style="margin-top:10px; font-size:11px; color:#cbd5e1;">
+            <strong>Sinal:</strong> ${escapeHtml(numSig.displayTitle)} · <strong>Chance:</strong> ${escapeHtml(numSig.chancePct)} · <span>${escapeHtml(numSig.contextDetail)}</span>
+          </div>
+        </div>`;
+      }
+
+      function renderBlocksBoard(rounds, limit) {
+        const slice = limit ? rounds.slice(-limit) : rounds;
+        if (!slice.length) return `<div class="subcard" style="color:var(--text-muted); font-size:12px;">Sem rodadas.</div>`;
+        return `<div class="blocks-strip font-mono">` + slice.map(r => `<div class="round-tile ${r.outcome === 'P' ? 'p' : r.outcome === 'B' ? 'b' : 't'}"><div class="rt-top">#${r.round}</div><div class="rt-main">${r.sum} ${r.outcome}</div><div class="rt-time">${formatTimeOnly(r.timestamp)}</div></div>`).join('') + `</div>`;
+      }
+
+      function renderDashboard() {
+        const rounds = state.rounds, c = getCounts(rounds), alt = analyzeAlternation(rounds), rep = analyzeRepetitionAndPulls(rounds);
+        const sumPullAnalysis = analyzeSumPullInfluence(rounds, state.ui.sumCountTarget);
+        const mainSignal = computeMainDashboardSignal(rounds, state.config), stakeInfo = mainSignal.stakeInfo;
+        const numSignal = computeNumericEngineSignal(rounds, state.config);
+        const isNumSelected = state.config.activeAnalysisEngine === 'numeric', slideIndex = state.ui.graphSlideIndex === 1 ? 1 : 0;
+        const last = rounds.length ? rounds[rounds.length - 1] : null;
+        const displaySignal = isNumSelected ? numSignal : mainSignal;
+        const heroOrbClass = displaySignal.isWaiting ? 'entry-orb-wait' : (displaySignal.code === 'P' ? 'entry-orb-p' : 'entry-orb-b');
+        const heroNameClass = displaySignal.isWaiting ? 'entry-name-wait' : (displaySignal.code === 'P' ? 'entry-name-p' : 'entry-name-b');
+
+        const kpis = [
+          { label: 'Total', value: String(c.total), sub: `Max ${API_MAX_RECENT_ROUNDS}` },
+          { label: 'Player (P)', value: `${c.p} (${c.pctP.toFixed(1)}%)`, sub: 'Azul', color: COLORS.P },
+          { label: 'Banker (B)', value: `${c.b} (${c.pctB.toFixed(1)}%)`, sub: 'Vermelho', color: COLORS.B },
+          { label: 'Tie (T)', value: `${c.t} (${c.pctT.toFixed(1)}%)`, sub: 'Amarelo', color: COLORS.T },
+          { label: 'Alternância', value: alt.currentLength >= 2 ? `${alt.currentLength}` : '0', sub: `Max ${alt.maxLength}` },
+          { label: 'Repetição', value: rep.currentRepetition ? `${rep.currentRepetition.length}× ${rep.currentRepetition.outcome}` : '—', sub: `Max ${rep.maxRepLen}` }
+        ];
+
+        return `
+          <div class="stack">
+            <div class="dash-hero-split">
+              <div class="card ${mainSignal.glowClass || ''}">
+                <div class="engine-selector-bar font-mono">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span class="kpi-label">MOTOR:</span>
+                    <div class="engine-toggle-group">
+                      <button type="button" class="btn-engine-select ${!isNumSelected ? 'active' : ''}" data-select-engine="bigroad">1º Big Road</button>
+                      <button type="button" class="btn-engine-select ${isNumSelected ? 'active-num' : ''}" data-select-engine="numeric">2º Numérico</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="entry-hero-box">
+                  <div class="entry-hero-main">
+                    <span class="entry-orb ${heroOrbClass}" aria-hidden="true"></span>
+                    <span class="entry-hero-name ${heroNameClass}">${escapeHtml(displaySignal.displayTitle)}</span>
+                  </div>
+                  <div class="entry-hero-sub font-mono">
+                    <span class="entry-conf-text">Chance: ${escapeHtml(isNumSelected ? numSignal.chancePct : mainSignal.chancePct)}</span> • <span class="tie-prot">% Tie: ${escapeHtml(isNumSelected ? numSignal.tiePct : mainSignal.tiePct)}</span>
+                  </div>
+                  <div style="margin-top:6px; font-size:12px; font-weight:700; color:#e2e8f0;" class="font-mono">
+                    ${escapeHtml(isNumSelected ? numSignal.contextDetail : mainSignal.whyShort)}
+                  </div>
+                </div>
+                <div class="stake-modes-bar font-mono">
+                  <div class="stake-modes-buttons">
+                    <button type="button" class="btn-stake-mode ${stakeInfo.activeMode === 'baixa' ? 'active-baixa' : ''}" data-stake-mode="baixa"><span>Baixa</span><span>${formatBRL(stakeInfo.valBaixa)}</span></button>
+                    <button type="button" class="btn-stake-mode ${stakeInfo.activeMode === 'media' ? 'active-media' : ''}" data-stake-mode="media"><span>Média</span><span>${formatBRL(stakeInfo.valMedia)}</span></button>
+                    <button type="button" class="btn-stake-mode ${stakeInfo.activeMode === 'alta' ? 'active-alta' : ''}" data-stake-mode="alta"><span>Alta</span><span>${formatBRL(stakeInfo.valAlta)}</span></button>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <label for="dashStakeValueInput" class="kpi-label">FICHA (R$):</label>
+                    <input id="dashStakeValueInput" type="number" min="0" step="0.5" value="${stakeInfo.activeVal}" class="input-control" style="width:105px; padding:5px 8px; font-size:12px; font-weight:800;" />
+                  </div>
+                </div>
+              </div>
+              ${renderLast5SidePanel(rounds)}
+            </div>
+            <div class="card">
+              <div class="graph-carousel-header">
+                <div><div class="section-title">${slideIndex === 0 ? 'Big Road' : 'Gráfico Numérico'}</div></div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;" class="font-mono">
+                  <div class="carousel-nav-pills">
+                    <button type="button" class="carousel-pill-btn ${slideIndex === 0 ? 'active' : ''}" data-slide-target="0">1 · Big Road</button>
+                    <button type="button" class="carousel-pill-btn ${slideIndex === 1 ? 'active' : ''}" data-slide-target="1">2 · Numérico</button>
+                  </div>
+                  <span class="badge badge-gray">${rounds.length}r</span>
+                </div>
+              </div>
+              <div class="carousel-viewport">
+                ${slideIndex === 0
+                  ? `<div class="carousel-slide"><div class="bigroad-grid-scroll">${buildBigRoadMatrix(rounds).gridHtml}</div></div>`
+                  : `<div class="carousel-slide">${renderNumericGraphSection(numSignal.matrix, numSignal)}</div>`}
+              </div>
+            </div>
+            <div class="grid-kpis">
+              ${kpis.map(k => `<div class="card"><div class="kpi-label">${escapeHtml(k.label)}</div><div class="kpi-value font-mono" style="${k.color ? 'color:' + k.color : ''}">${escapeHtml(k.value)}</div><div class="kpi-sub">${escapeHtml(k.sub)}</div></div>`).join('')}
+            </div>
+            <div class="card">
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+                <div><div class="section-title">SCORE (t → t+1)</div></div>
+                <select id="dashSumCountSelect" class="select-control font-mono" style="width:165px;">
+                  <option value="ALL" ${state.ui.sumCountTarget === 'ALL' ? 'selected' : ''}>Todos os Scores</option>
+                  ${[2,3,4,5,6,7,8,9,10,11,12].map(n => `<option value="${n}" ${String(state.ui.sumCountTarget) === String(n) ? 'selected' : ''}>Score ${n}</option>`).join('')}
+                </select>
+              </div>
+              <div class="table-wrap font-mono">
+                <table>
+                  <thead><tr><th>Score</th><th>Ocorr.</th><th>Puxa Mais</th><th>% Exato (P / B / T)</th></tr></thead>
+                  <tbody>
+                    ${sumPullAnalysis.items.map(it => {
+                      const leadCode = it.leader ? it.leader.code : null;
+                      const leadBadge = leadCode === 'P' ? 'badge-p' : leadCode === 'B' ? 'badge-b' : 'badge-gray';
+                      return `<tr><td><strong>${it.sum}</strong></td><td>${it.occurrences}</td><td>${it.leader ? `<span class="badge ${leadBadge}">${it.leader.code} (${it.leader.pct.toFixed(1)}%)</span>` : '<span class="badge badge-gray">—</span>'}</td><td>P: ${it.exactPct.P.toFixed(1)}% · B: ${it.exactPct.B.toFixed(1)}% · T: ${it.exactPct.T.toFixed(1)}%</td></tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="section-title">Últimas 20 Rodadas</div>
+              <div class="section-desc">${last ? `#${last.round} · ${last.sum} ${last.outcome} (${formatDateTime(last.timestamp)})` : '—'}</div>
+              ${renderBlocksBoard(rounds, 20)}
+            </div>
+            <div class="grid-2">
+              <div class="card"><div class="section-title">Frequência Score</div><canvas id="dashChartSums" class="chart-canvas"></canvas></div>
+              <div class="card"><div class="section-title">Sequência (P / T / B)</div><canvas id="dashChartSeq" class="chart-canvas"></canvas></div>
+            </div>
+          </div>`;
+      }
+
+      function renderRegistro() {
+        const filter = state.ui.filterOutcome || 'ALL';
+        const list = filter === 'ALL' ? state.rounds : state.rounds.filter(r => r.outcome === filter);
+        return `<div class="stack"><div class="card">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+            <div class="section-title" style="margin:0;">Registro &amp; Histórico (${list.length})</div>
+            <div style="display:flex; gap:6px;" class="font-mono">
+              ${['ALL','P','B','T'].map(f => `<button type="button" class="btn-ghost filter-out-btn" data-filter="${f}" style="${filter===f?'border-color:#60a5fa;color:#fff;':''}">${f==='ALL'?'Todos':f}</button>`).join('')}
+            </div>
+          </div>
+          <div class="table-wrap font-mono"><table><thead><tr><th>#</th><th>Score</th><th>Resultado</th><th>Total</th><th>Nota</th><th>Horário</th><th>Ações</th></tr></thead><tbody>${list.length ? [...list].reverse().map(r => `<tr><td>#${r.round}</td><td><strong>${r.sum}</strong></td><td><span class="badge ${r.outcome === 'P' ? 'badge-p' : r.outcome === 'B' ? 'badge-b' : 'badge-t'}">${r.outcome}</span></td><td>${formatBRL(r.totalAmount || 0)}</td><td>${escapeHtml(r.note || '—')}</td><td>${escapeHtml(formatDateTime(r.timestamp))}</td><td><button type="button" class="btn-danger del-row-btn" data-id="${r.id}" style="padding:5px 9px;">Excluir</button></td></tr>`).join('') : `<tr><td colspan="7" style="text-align:center; padding:18px; color:var(--text-muted);">Sem registros.</td></tr>`}</tbody></table></div>
+        </div></div>`;
+      }
+
+      function renderSomatorio() {
+        const sums = analyzeSums(state.rounds);
+        const pulls = analyzeSumPullInfluence(state.rounds, 'ALL').items;
+        return `<div class="stack">
+          <div class="card"><div class="section-title">Somatório (Frequência 2–12)</div><canvas id="sumChartCanvas" class="chart-canvas"></canvas></div>
+          <div class="card"><div class="section-title">Tabela de Puxadas por Score</div><div class="table-wrap font-mono"><table><thead><tr><th>Score</th><th>Freq</th><th>% Total</th><th>Próx P</th><th>Próx B</th><th>Próx T</th></tr></thead><tbody>${pulls.map((p,i)=>`<tr><td><strong>${p.sum}</strong></td><td>${sums.rows[i]?.abs||0}</td><td>${(sums.rows[i]?.pct||0).toFixed(1)}%</td><td>${p.exactPct.P.toFixed(1)}%</td><td>${p.exactPct.B.toFixed(1)}%</td><td>${p.exactPct.T.toFixed(1)}%</td></tr>`).join('')}</tbody></table></div></div>
+        </div>`;
+      }
+
+      function renderAlternancia() {
+        const alt = analyzeAlternation(state.rounds);
+        return `<div class="stack"><div class="card"><div class="section-title">Alternância</div><div class="grid-3 font-mono" style="margin-bottom:12px;"><div class="subcard"><div class="kpi-label">Atual</div><div class="kpi-value">${alt.currentLength}</div></div><div class="subcard"><div class="kpi-label">Máxima</div><div class="kpi-value">${alt.maxLength}</div></div><div class="subcard"><div class="kpi-label">Episódios</div><div class="kpi-value">${alt.totalAlternations}</div></div></div><div class="table-wrap font-mono"><table><thead><tr><th>Tamanho</th><th>Início</th><th>Fim</th></tr></thead><tbody>${alt.episodes.length ? alt.episodes.reverse().map(e=>`<tr><td>${e.length}×</td><td>#${e.startRound}</td><td>#${e.endRound}</td></tr>`).join('') : `<tr><td colspan="3" style="text-align:center;color:var(--text-muted);">Sem episódios.</td></tr>`}</tbody></table></div></div></div>`;
+      }
+
+      function renderSurf() {
+        const rep = analyzeRepetitionAndPulls(state.rounds);
+        const surfs = rep.pbBlocks.filter(b => b.length >= 3);
+        return `<div class="stack"><div class="card"><div class="section-title">Surf (Sequências ≥ 3)</div><div class="table-wrap font-mono"><table><thead><tr><th>Lado</th><th>Tamanho</th><th>Início</th><th>Fim</th></tr></thead><tbody>${surfs.length ? surfs.reverse().map(s=>`<tr><td><span class="badge ${s.outcome==='P'?'badge-p':'badge-b'}">${s.outcome}</span></td><td>${s.length}×</td><td>#${s.startRound}</td><td>#${s.endRound}</td></tr>`).join('') : `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">Sem sequências ≥ 3.</td></tr>`}</tbody></table></div></div></div>`;
+      }
+
+      function renderBlockPatternTab(targetLen, title) {
+        const rep = analyzeRepetitionAndPulls(state.rounds);
+        const blocks = rep.pbBlocks;
+        const matches = [];
+        for (let i = 0; i < blocks.length - 1; i++) {
+          if (blocks[i].length === targetLen) matches.push({ prev: blocks[i], next: blocks[i+1] });
+        }
+        return `<div class="stack"><div class="card"><div class="section-title">${escapeHtml(title)}</div><div class="table-wrap font-mono"><table><thead><tr><th>Bloco</th><th>Tamanho</th><th>Próximo</th><th>Rodadas</th></tr></thead><tbody>${matches.length ? matches.reverse().map(m=>`<tr><td>${m.prev.outcome}</td><td>${m.prev.length}×</td><td><span class="badge ${m.next.outcome==='P'?'badge-p':'badge-b'}">${m.next.outcome} (${m.next.length}×)</span></td><td>#${m.prev.startRound} → #${m.next.endRound}</td></tr>`).join('') : `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">Sem ocorrências.</td></tr>`}</tbody></table></div></div></div>`;
+      }
+
+      function renderPingPong() {
+        const seq = getNonTieRounds(state.rounds);
+        const items = [];
+        for (let i = 2; i < seq.length; i++) {
+          if (seq[i-2].outcome !== seq[i-1].outcome && seq[i-1].outcome !== seq[i].outcome) {
+            items.push({ seq: `${seq[i-2].outcome}-${seq[i-1].outcome}-${seq[i].outcome}`, round: seq[i].round });
+          }
+        }
+        return `<div class="stack"><div class="card"><div class="section-title">Ping-Pong</div><div class="table-wrap font-mono"><table><thead><tr><th>Rodada</th><th>Sequência</th></tr></thead><tbody>${items.length ? items.reverse().map(it=>`<tr><td>#${it.round}</td><td>${it.seq}</td></tr>`).join('') : `<tr><td colspan="2" style="text-align:center;color:var(--text-muted);">Sem ping-pong.</td></tr>`}</tbody></table></div></div></div>`;
+      }
+
+      function renderPuxadas() {
+        const items = analyzeSumPullInfluence(state.rounds, 'ALL').items;
+        return `<div class="stack"><div class="card"><div class="section-title">Puxadas (Score → Próximo Resultado)</div><div class="table-wrap font-mono"><table><thead><tr><th>Score</th><th>Ocorrências</th><th>Líder</th><th>P</th><th>B</th><th>T</th></tr></thead><tbody>${items.map(it=>`<tr><td><strong>${it.sum}</strong></td><td>${it.occurrences}</td><td>${it.leader?it.leader.code:'—'}</td><td>${it.exactPct.P.toFixed(1)}%</td><td>${it.exactPct.B.toFixed(1)}%</td><td>${it.exactPct.T.toFixed(1)}%</td></tr>`).join('')}</tbody></table></div></div></div>`;
+      }
+
+      function renderTieLab() {
+        const c = getCounts(state.rounds);
+        const gaps = [];
+        let lastIdx = -1;
+        state.rounds.forEach((r, idx) => {
+          if (r.outcome === 'T') { gaps.push({ round: r.round, gap: lastIdx === -1 ? idx + 1 : idx - lastIdx }); lastIdx = idx; }
+        });
+        const avgGap = gaps.length ? (gaps.reduce((a,b)=>a+b.gap,0)/gaps.length).toFixed(1) : '—';
+        return `<div class="stack"><div class="card"><div class="section-title">Tie Lab</div><div class="grid-3 font-mono" style="margin-bottom:12px;"><div class="subcard"><div class="kpi-label">Total Ties</div><div class="kpi-value">${c.t}</div></div><div class="subcard"><div class="kpi-label">% Tie</div><div class="kpi-value">${c.pctT.toFixed(1)}%</div></div><div class="subcard"><div class="kpi-label">Intervalo Médio</div><div class="kpi-value">${avgGap}</div></div></div><div class="table-wrap font-mono"><table><thead><tr><th>Rodada</th><th>Intervalo (rodadas)</th></tr></thead><tbody>${gaps.length ? gaps.reverse().map(g=>`<tr><td>#${g.round}</td><td>${g.gap}</td></tr>`).join('') : `<tr><td colspan="2" style="text-align:center;color:var(--text-muted);">Sem Ties.</td></tr>`}</tbody></table></div></div></div>`;
+      }
+
+      function renderHorario() {
+        const buckets = {};
+        for (const r of state.rounds) {
+          const h = new Date(r.timestamp).getHours();
+          const key = String(Number.isNaN(h) ? 0 : h).padStart(2,'0') + ':00';
+          if (!buckets[key]) buckets[key] = { P:0, B:0, T:0, total:0 };
+          buckets[key][r.outcome]++; buckets[key].total++;
+        }
+        const rows = Object.entries(buckets).sort((a,b)=>a[0].localeCompare(b[0]));
+        return `<div class="stack"><div class="card"><div class="section-title">Análise por Horário</div><div class="table-wrap font-mono"><table><thead><tr><th>Faixa</th><th>Total</th><th>P</th><th>B</th><th>T</th></tr></thead><tbody>${rows.length ? rows.map(([k,v])=>`<tr><td>${k}</td><td>${v.total}</td><td>${v.P}</td><td>${v.B}</td><td>${v.T}</td></tr>`).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">Sem dados.</td></tr>`}</tbody></table></div></div></div>`;
+      }
+
+      function renderMistos() {
+        const regime = resolve2x1vs2x2Regime(state.rounds);
+        const blocks = regime.blocks.slice(-10).reverse();
+        return `<div class="stack"><div class="card"><div class="section-title">Padrões Mistos</div><div class="subcard font-mono" style="margin-bottom:12px;">Regime dominante: <strong>${escapeHtml(regime.dominantRegime ? regime.dominantRegime.label : 'Neutro')}</strong></div><div class="table-wrap font-mono"><table><thead><tr><th>Bloco</th><th>Tamanho</th><th>Início</th><th>Fim</th></tr></thead><tbody>${blocks.length ? blocks.map(b=>`<tr><td>${b.outcome}</td><td>${b.length}×</td><td>#${b.startRound}</td><td>#${b.endRound}</td></tr>`).join('') : `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">Sem blocos.</td></tr>`}</tbody></table></div></div></div>`;
+      }
+
+      function renderBacktesting() {
+        const stake = getStakeModeInfo(state.config).activeVal || 10;
+        let bank = 0, wins = 0, losses = 0;
+        const curve = [];
+        for (let i = 1; i < state.rounds.length; i++) {
+          const prev = state.rounds[i-1], cur = state.rounds[i];
+          if (cur.outcome === 'T') continue;
+          const pred = prev.outcome === 'P' ? 'B' : 'P';
+          if (cur.outcome === pred) { bank += stake; wins++; } else { bank -= stake; losses++; }
+          curve.push({ round: cur.round, bank });
+        }
+        return `<div class="stack"><div class="card"><div class="section-title">Backtesting (Contra-tendência simples)</div><div class="grid-3 font-mono" style="margin-bottom:12px;"><div class="subcard"><div class="kpi-label">Acertos</div><div class="kpi-value" style="color:#86efac;">${wins}</div></div><div class="subcard"><div class="kpi-label">Erros</div><div class="kpi-value" style="color:#fca5a5;">${losses}</div></div><div class="subcard"><div class="kpi-label">Saldo Simulado</div><div class="kpi-value">${formatBRL(bank)}</div></div></div><div class="table-wrap font-mono"><table><thead><tr><th>Rodada</th><th>Saldo Acumulado</th></tr></thead><tbody>${curve.length ? curve.slice(-25).reverse().map(x=>`<tr><td>#${x.round}</td><td>${formatBRL(x.bank)}</td></tr>`).join('') : `<tr><td colspan="2" style="text-align:center;color:var(--text-muted);">Registre rodadas para simular.</td></tr>`}</tbody></table></div></div></div>`;
+      }
+
+      function runMonteCarloSimulation() {
+        const trials = Math.max(100, Math.min(5000, parseInt(document.getElementById('mcTrialsInput')?.value || state.ui.mcTrials, 10) || 1000));
+        const roundsPerSession = Math.max(10, Math.min(200, parseInt(document.getElementById('mcRoundsInput')?.value || state.ui.mcRoundsPerSession, 10) || 40));
+        const baseStake = Math.max(1, Number(document.getElementById('mcStakeInput')?.value || state.ui.mcBaseStake) || 10);
+        const stopWin = Math.max(10, Number(document.getElementById('mcStopWinInput')?.value || state.ui.mcStopWin) || 120);
+        const stopLoss = Math.max(10, Number(document.getElementById('mcStopLossInput')?.value || state.ui.mcStopLoss) || 120);
+
+        let winSessions = 0, lossSessions = 0, sumFinal = 0;
+        for (let t = 0; t < trials; t++) {
+          let pnl = 0;
+          for (let r = 0; r < roundsPerSession; r++) {
+            const roll = Math.random();
+            if (roll < 0.095) continue;
+            pnl += roll < 0.545 ? baseStake : -baseStake;
+            if (pnl >= stopWin || pnl <= -stopLoss) break;
+          }
+          if (pnl > 0) winSessions++; else if (pnl < 0) lossSessions++;
+          sumFinal += pnl;
+        }
+        state.ui.mcTrials = trials; state.ui.mcRoundsPerSession = roundsPerSession;
+        state.ui.mcBaseStake = baseStake; state.ui.mcStopWin = stopWin; state.ui.mcStopLoss = stopLoss;
+        state.ui.mcResult = { trials, winPct: (winSessions/trials)*100, lossPct: (lossSessions/trials)*100, avgPnl: sumFinal/trials };
+        saveState(); renderAll();
+      }
+
+      function renderMonteCarlo() {
+        const res = state.ui.mcResult;
+        return `<div class="stack"><div class="card"><div class="section-title">Monte Carlo</div><div class="grid-3 font-mono" style="margin-bottom:12px;"><div class="subcard"><div class="kpi-sub">Simulações</div><input id="mcTrialsInput" type="number" value="${state.ui.mcTrials}" class="input-control" /></div><div class="subcard"><div class="kpi-sub">Rodadas/Sessão</div><input id="mcRoundsInput" type="number" value="${state.ui.mcRoundsPerSession}" class="input-control" /></div><div class="subcard"><div class="kpi-sub">Ficha (R$)</div><input id="mcStakeInput" type="number" value="${state.ui.mcBaseStake}" class="input-control" /></div></div><div class="grid-2 font-mono" style="margin-bottom:12px;"><div class="subcard"><div class="kpi-sub">Stop Win (R$)</div><input id="mcStopWinInput" type="number" value="${state.ui.mcStopWin}" class="input-control" /></div><div class="subcard"><div class="kpi-sub">Stop Loss (R$)</div><input id="mcStopLossInput" type="number" value="${state.ui.mcStopLoss}" class="input-control" /></div></div><button type="button" id="runMcBtn" class="btn-primary">Rodar Simulação</button>${res ? `<div class="grid-3 font-mono" style="margin-top:14px;"><div class="subcard"><div class="kpi-label">% Positivas</div><div class="kpi-value" style="color:#86efac;">${res.winPct.toFixed(1)}%</div></div><div class="subcard"><div class="kpi-label">% Negativas</div><div class="kpi-value" style="color:#fca5a5;">${res.lossPct.toFixed(1)}%</div></div><div class="subcard"><div class="kpi-label">Média PnL</div><div class="kpi-value">${formatBRL(res.avgPnl)}</div></div></div>` : ''}</div></div>`;
+      }
+
+      function renderManual() {
+        return `<div class="stack"><div class="card"><div class="section-title">Manual de Operação</div><div class="subcard font-mono" style="line-height:1.7; color:var(--text-muted);"><p>1. Abra a plataforma pelo link de acesso e conclua seu cadastro para ligar o painel.</p><p>2. Registre Score (0–24) e resultado (P / B / T) na barra superior.</p><p>3. Compare os motores 1º Big Road e 2º Numérico no Dashboard.</p><p>4. Use Backtesting e Monte Carlo para validar gestão de banca antes de operar.</p></div></div></div>`;
+      }
+
+      function renderConfiguracoes() {
+        const sm = getStakeModeInfo(state.config);
+        const dev = getMontanteDeviationConfig(state.config);
+        const betUrl = getBetUrl(state.config);
+        return `<div class="stack"><div class="card">
+          <div class="section-title">Configurações</div>
+          <div class="grid-3 font-mono" style="margin-bottom:12px;">
+            <div class="subcard"><label class="kpi-sub">Baixa (R$)</label><input id="cfgStakeBaixa" type="number" value="${sm.valBaixa}" class="input-control" /></div>
+            <div class="subcard"><label class="kpi-sub">Média (R$)</label><input id="cfgStakeMedia" type="number" value="${sm.valMedia}" class="input-control" /></div>
+            <div class="subcard"><label class="kpi-sub">Alta (R$)</label><input id="cfgStakeAlta" type="number" value="${sm.valAlta}" class="input-control" /></div>
+          </div>
+          <div class="grid-2 font-mono" style="margin-bottom:12px;">
+            <div class="subcard"><label class="kpi-sub">Limite Desvio (R$)</label><input id="cfgDevThreshold" type="number" value="${dev.thresholdValue}" class="input-control" /></div>
+            <div class="subcard"><label class="kpi-sub">Janela (Rodadas)</label><input id="cfgDevWindow" type="number" value="${dev.recoveryWindow}" class="input-control" /></div>
+          </div>
+          <div class="subcard font-mono" style="margin-bottom:12px;"><label class="kpi-sub">URL Bet</label><input id="cfgBetUrl" type="text" value="${escapeHtml(betUrl)}" class="input-control" /></div>
+          <div class="subcard font-mono" style="margin-bottom:12px;"><label class="kpi-sub">URL da Plataforma</label><input id="cfgAffiliateUrl" type="text" value="${escapeHtml(state.config.affiliateUrl || DEFAULT_PLATFORM_URL)}" class="input-control" /></div>
+          <button type="button" id="saveConfigBtn" class="btn-primary">Salvar</button>
+        </div></div>`;
+      }
+
+      function renderTabs() {
+        const nav = document.getElementById('tabsNav');
+        if (!nav) return;
+        nav.innerHTML = TABS.map(t => `<button type="button" class="tab-btn ${state.activeTab === t.id ? 'active' : ''}" data-tab="${escapeHtml(t.id)}">${escapeHtml(t.label)}</button>`).join('');
+        nav.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => { state.activeTab = btn.dataset.tab; saveState(); renderAll(); }));
+      }
+
+      function renderQuickHeaderStatus() {
+        const c = getCounts(state.rounds), last = state.rounds.length ? state.rounds[state.rounds.length - 1] : null;
+        const lastEl = document.getElementById('quickLastInfo'), cntEl = document.getElementById('quickCountInfo');
+        const sumEl = document.getElementById('quickSumInput'), noteEl = document.getElementById('entryEditableNoteInput');
+        if (lastEl) lastEl.textContent = last ? `#${last.round} · ${last.sum} ${last.outcome} (${formatTimeOnly(last.timestamp)})` : 'Última: Nenhuma';
+        if (cntEl) cntEl.textContent = `Total: ${c.total} (P:${c.p} · B:${c.b} · T:${c.t})`;
+        if (sumEl && document.activeElement !== sumEl) sumEl.value = String(state.ui.quickSum ?? 7);
+        if (noteEl && document.activeElement !== noteEl) noteEl.value = String(state.ui.entryEditableNote || '');
+      }
+
+      function syncTabBodyClass() { document.body.classList.toggle('tab-bet-active', state.activeTab === 'bet'); }
+
+      function renderActiveTabView() {
+        syncTabBodyClass();
+        const container = document.getElementById('viewContainer');
+        if (!container) return;
+        const map = {
+          dashboard: renderDashboard,
+          bet: renderBetPlatformTab,
+          registro: renderRegistro,
+          historico: renderRegistro,
+          somatorio: renderSomatorio,
+          alternancia: renderAlternancia,
+          surf: renderSurf,
+          '2x2': () => renderBlockPatternTab(2, 'Padrão 2×2'),
+          '2x1': () => renderBlockPatternTab(2, 'Padrão 2×1'),
+          '3x3': () => renderBlockPatternTab(3, 'Padrão 3×3'),
+          pingpong: renderPingPong,
+          puxadas: renderPuxadas,
+          tielab: renderTieLab,
+          horario: renderHorario,
+          mistos: renderMistos,
+          backtesting: renderBacktesting,
+          montecarlo: renderMonteCarlo,
+          manual: renderManual,
+          configuracoes: renderConfiguracoes,
+          bigroad: () => `<div class="stack"><div class="card"><div class="section-title">Big Road</div><div class="bigroad-grid-scroll">${buildBigRoadMatrix(state.rounds).gridHtml}</div></div></div>`
+        };
+        container.innerHTML = (map[state.activeTab] || renderDashboard)();
+        if (state.activeTab === 'dashboard') {
+          const sums = analyzeSums(state.rounds);
+          drawBarChart(document.getElementById('dashChartSums'), sums.rows.map(r => ({ label: String(r.sum), value: r.abs, color: '#3b82f6' })), { height: 205 });
+          drawSequenceStripChart(document.getElementById('dashChartSeq'), state.rounds, 205);
+        } else if (state.activeTab === 'somatorio') {
+          const sums = analyzeSums(state.rounds);
+          drawBarChart(document.getElementById('sumChartCanvas'), sums.rows.map(r => ({ label: String(r.sum), value: r.abs, color: '#22c55e' })), { height: 220 });
+        }
+        scrollGraphsToLatestRight();
+        bindViewEvents();
+      }
+
+      function bindViewEvents() {
+        const reloadBtn = document.getElementById('betReloadBtn'), betUrlInp = document.getElementById('betPlatformUrlInput');
+        if (reloadBtn) {
+          reloadBtn.onclick = () => {
+            if (betUrlInp) state.config.betUrl = normalizePlatformUrl(betUrlInp.value);
+            state.ui.betReloadNonce = (Number(state.ui.betReloadNonce) || 0) + 1;
+            saveState(); renderAll(); showToast('Recarregando tela da Bet...', 'success');
+          };
+        }
+        if (betUrlInp) {
+          betUrlInp.onchange = () => {
+            state.config.betUrl = normalizePlatformUrl(betUrlInp.value);
+            state.ui.betReloadNonce = (Number(state.ui.betReloadNonce) || 0) + 1;
+            saveState(); renderAll();
+          };
+        }
+        document.querySelectorAll('.filter-out-btn').forEach(btn => btn.addEventListener('click', () => { state.ui.filterOutcome = btn.dataset.filter; saveState(); renderAll(); }));
+        document.getElementById('runMcBtn')?.addEventListener('click', runMonteCarloSimulation);
+        document.querySelectorAll('[data-select-engine]').forEach(btn => btn.addEventListener('click', () => {
+          const targetEngine = btn.dataset.selectEngine === 'numeric' ? 'numeric' : 'bigroad';
+          state.config.activeAnalysisEngine = targetEngine; state.ui.graphSlideIndex = targetEngine === 'numeric' ? 1 : 0;
+          saveState(); renderAll();
+        }));
+        document.querySelectorAll('[data-slide-target]').forEach(btn => btn.addEventListener('click', () => {
+          const targetIdx = btn.dataset.slideTarget === '1' ? 1 : 0;
+          state.ui.graphSlideIndex = targetIdx; state.config.activeAnalysisEngine = targetIdx === 1 ? 'numeric' : 'bigroad';
+          saveState(); renderAll();
+        }));
+        document.querySelectorAll('[data-stake-mode]').forEach(btn => btn.addEventListener('click', () => {
+          if (['baixa', 'media', 'alta'].includes(btn.dataset.stakeMode)) { state.config.stakeModes.activeMode = btn.dataset.stakeMode; saveState(); renderAll(); }
+        }));
+        const dashStakeInput = document.getElementById('dashStakeValueInput');
+        if (dashStakeInput) {
+          dashStakeInput.onchange = () => {
+            const val = Math.max(0, Number(dashStakeInput.value) || 0), sm = getStakeModeInfo(state.config);
+            if (sm.activeMode === 'alta') state.config.stakeModes.valAlta = val;
+            else if (sm.activeMode === 'media') state.config.stakeModes.valMedia = val;
+            else state.config.stakeModes.valBaixa = val;
+            saveState(); renderAll();
+          };
+        }
+        document.getElementById('dashSumCountSelect')?.addEventListener('change', (e) => { state.ui.sumCountTarget = e.target.value; saveState(); renderAll(); });
+        document.querySelectorAll('.del-row-btn').forEach(btn => btn.addEventListener('click', () => deleteRoundById(btn.dataset.id)));
+        const saveCfgBtn = document.getElementById('saveConfigBtn');
+        if (saveCfgBtn) {
+          saveCfgBtn.onclick = () => {
+            state.config.stakeModes.valBaixa = Math.max(0, Number(document.getElementById('cfgStakeBaixa')?.value) || 0);
+            state.config.stakeModes.valMedia = Math.max(0, Number(document.getElementById('cfgStakeMedia')?.value) || 0);
+            state.config.stakeModes.valAlta = Math.max(0, Number(document.getElementById('cfgStakeAlta')?.value) || 0);
+            const dev = getMontanteDeviationConfig(state.config);
+            dev.thresholdValue = Math.max(0, Number(document.getElementById('cfgDevThreshold')?.value) || 0);
+            dev.recoveryWindow = Math.max(3, Math.min(50, parseInt(document.getElementById('cfgDevWindow')?.value, 10) || 8));
+            const cfgUrl = document.getElementById('cfgBetUrl')?.value;
+            if (cfgUrl !== undefined) state.config.betUrl = normalizePlatformUrl(cfgUrl);
+            const affUrl = String(document.getElementById('cfgAffiliateUrl')?.value || '').trim();
+            if (affUrl) { state.config.affiliateUrl = affUrl; syncAffiliateLink(affUrl); }
+            saveState(); renderAll(); showToast('Salvo.', 'success');
+          };
+        }
+      }
+
+      function renderAll() { renderTabs(); renderQuickHeaderStatus(); renderActiveTabView(); }
+
+      function bindGlobalHeaderEvents() {
+        const sumInp = document.getElementById('quickSumInput'), sumDec = document.getElementById('sumDecBtn'), sumInc = document.getElementById('sumIncBtn');
+        const noteInp = document.getElementById('entryEditableNoteInput'), clearNoteBtn = document.getElementById('entryClearNoteBtn');
+        if (sumInp) {
+          sumInp.addEventListener('input', () => { const n = parseInt(sumInp.value, 10); if (!Number.isNaN(n)) state.ui.quickSum = n; });
+          sumInp.addEventListener('change', () => { const n = parseInt(sumInp.value, 10); state.ui.quickSum = Number.isNaN(n) ? 7 : Math.max(0, Math.min(24, n)); sumInp.value = String(state.ui.quickSum); saveState(); });
+        }
+        if (sumDec) sumDec.addEventListener('click', () => { const next = Math.max(0, (parseInt(sumInp?.value || state.ui.quickSum || 7, 10) || 0) - 1); state.ui.quickSum = next; if (sumInp) sumInp.value = String(next); saveState(); });
+        if (sumInc) sumInc.addEventListener('click', () => { const next = Math.min(24, (parseInt(sumInp?.value || state.ui.quickSum || 7, 10) || 0) + 1); state.ui.quickSum = next; if (sumInp) sumInp.value = String(next); saveState(); });
+        if (noteInp) noteInp.addEventListener('input', () => { state.ui.entryEditableNote = noteInp.value; saveState(); });
+        if (clearNoteBtn) clearNoteBtn.addEventListener('click', () => { state.ui.entryEditableNote = ''; if (noteInp) noteInp.value = ''; saveState(); });
+        const getSum = () => (sumInp ? sumInp.value : state.ui.quickSum);
+        document.getElementById('quickBtnP')?.addEventListener('click', () => addRound('P', getSum()));
+        document.getElementById('quickBtnB')?.addEventListener('click', () => addRound('B', getSum()));
+        document.getElementById('quickBtnT')?.addEventListener('click', () => addRound('T', getSum()));
+        document.getElementById('hdrTokenBtn')?.addEventListener('click', () => {
+          syncAffiliateLink(state.config.affiliateUrl || DEFAULT_PLATFORM_URL);
+          showGateModal(true, platformLinkClicked ? 'AGUARDANDO CADASTRO' : 'BLOQUEADO', 'badge-warn', '');
+        });
+        document.getElementById('hdrLoadDemoBtn')?.addEventListener('click', () => loadDemoDataset(false));
+        document.getElementById('hdrUndoBtn')?.addEventListener('click', undoLastRound);
+        document.getElementById('hdrExportCsvBtn')?.addEventListener('click', () => {
+          const lines = ['rodada;score;resultado;totalAmount;timestamp', ...state.rounds.map(r => `${r.round};${r.sum};${r.outcome};${r.totalAmount || 0};${new Date(r.timestamp).toISOString()}`)];
+          const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+          a.href = url; a.download = 'bacbo_historico.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+        document.getElementById('hdrClearBtn')?.addEventListener('click', () => {
+          if (!state.ui.confirmClearPending) { state.ui.confirmClearPending = true; showToast('Clique de novo para limpar.', 'error'); }
+          else clearHistoryConfirmed();
+        });
+
+        document.getElementById('affiliateInviteLink')?.addEventListener('click', markPlatformLinkClicked);
+        document.getElementById('gateConfirmCheckbox')?.addEventListener('change', syncGateUnlockButton);
+        document.getElementById('gateSubmitBtn')?.addEventListener('click', confirmAffiliateAndUnlock);
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        loadCleanStartState();
+        bindGlobalHeaderEvents();
+        renderAll();
+        checkGateStatusOnLoad();
+      });
+    })();
+  </script>
+</body>
+</html>
